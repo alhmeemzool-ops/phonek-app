@@ -40,6 +40,7 @@ begin
   if not exists (
     select 1 from pg_trigger
     where tgname = 'trg_enqueue_chat_push_notification'
+      and tgrelid = 'public.chat_messages'::regclass
       and not tgisinternal
   ) then
     raise exception 'Missing chat push outbox trigger';
