@@ -88,6 +88,20 @@ from cron.job
 where jobname = 'phonek-push-notification-worker';
 ```
 
+## Retain terminal jobs
+
+Sent and terminally failed jobs are retained for 30 days by default. The cleanup RPC clamps the requested retention period to 7–180 days. Schedule it daily after the worker schedule is active:
+
+```sql
+select cron.schedule(
+  'phonek-push-outbox-retention',
+  '17 3 * * *',
+  $ select public.purge_push_notification_jobs(30); $
+);
+```
+
+This removes only `sent` and `failed` jobs; pending and processing jobs are never purged by this function.
+
 ## Monitoring
 
 Queue state:
