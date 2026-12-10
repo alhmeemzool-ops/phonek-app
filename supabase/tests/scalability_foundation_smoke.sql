@@ -2,7 +2,7 @@
 -- Read-only assertions: this file does not create, update, or delete application data.
 do $$
 declare
-  v_function record;
+  v_security_definer boolean;
 begin
   if to_regclass('public.listings_active_created_at_idx') is null then
     raise exception 'Missing index: listings_active_created_at_idx';
@@ -58,14 +58,14 @@ begin
     raise exception 'Authenticated role must be able to execute get_seller_contact';
   end if;
 
-  select p.prosecdef into v_function
+  select p.prosecdef into v_security_definer
   from pg_proc p
   join pg_namespace n on n.oid = p.pronamespace
   where n.nspname = 'public'
     and p.proname = 'get_seller_contact'
-    and pg_get_function_identity_arguments(p.oid) = 'seller_id uuid';
+    and pg_get_function_identity_arguments(p.oid) = 'uuid';
 
-  if v_function is null or not v_function.prosecdef then
+  if v_security_definer is distinct from true then
     raise exception 'get_seller_contact must remain SECURITY DEFINER';
   end if;
 
