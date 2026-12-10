@@ -13,6 +13,11 @@ void main() {
     expect(friendlyError(error), 'ليس لديك صلاحية لتنفيذ هذه العملية.');
   });
 
+  test('explains seller contact rate limiting without exposing SQL details', () {
+    final error = PostgrestException(message: 'RATE_LIMITED', code: 'PT429');
+    expect(friendlyError(error), 'تجاوزت الحد المسموح لعرض أرقام البائعين. حاول مرة أخرى بعد ساعة.');
+  });
+
   test('uses a safe fallback for unknown database errors', () {
     final error = PostgrestException(message: 'internal database detail', code: 'XX000');
     expect(friendlyError(error), 'حدث خطأ غير متوقع. حاول مرة أخرى.');
