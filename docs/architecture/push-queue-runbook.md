@@ -109,6 +109,20 @@ select cron.schedule(
 
 This removes only `sent` and `failed` jobs; pending and processing jobs are never purged by this function.
 
+## FCM circuit breaker
+
+The worker checks a Postgres-backed circuit before claiming jobs. Five transient FCM/OAuth failures open the circuit for two minutes; after the cooldown, one worker receives a 30-second half-open probe lease. A successful provider response closes the circuit. Invalid device tokens do not count as provider outages.
+
+Inspect circuit state:
+
+```sql
+select provider, state, failure_count, opened_until,
+       probe_locked_until, last_error_code, updated_at
+from private.provider_circuit_breakers;
+```
+
+Do not manually force the circuit closed during a real provider outage. First verify Firebase project credentials and FCM availability.
+
 ## Monitoring
 
 Queue state:
