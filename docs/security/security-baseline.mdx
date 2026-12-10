@@ -12,6 +12,7 @@ description: "Secrets, API keys, validation, rate limits and Supabase row-level 
 - If a real credential was committed, remove it from active use and rotate it at the provider. Deleting the line or rewriting Git history does not make the old credential safe.
 - Never put SUPABASE_SERVICE_ROLE_KEY, Supabase secret keys, Firebase service-account private keys, WhatsApp access tokens, signing passwords or private keystores in Flutter assets, Dart source, public build variables or Git.
 - The Supabase publishable key may be present in a client app; it is not an authorization boundary. RLS and server-side authorization remain mandatory.
+- Configure PHONEK_ALLOWED_ORIGINS as a comma-separated allowlist of exact HTTPS web origins for the OTP Edge Function. Native app calls without an Origin header remain supported. Browser origins are denied when absent from the allowlist.
 
 ## 2. API keys
 
@@ -31,7 +32,7 @@ Client-side validation improves usability but never replaces server-side validat
 
 ## 4. Rate limiting
 
-Apply independent atomic quotas to OTP send, OTP verify, sign-in, sign-up, password recovery, seller-contact lookup, chat creation, offer/swap actions and expensive search endpoints. Use trusted gateway-derived client identity where available; do not trust an arbitrary caller-provided forwarding header as the sole identity. Combine per-account, per-IP and per-resource limits, with cooldowns and abuse monitoring. A rate limit must be concurrency-safe in Postgres or a dedicated shared limiter; in-memory counters in an Edge Function are not sufficient.
+The OTP function now uses atomic database-backed quotas for sends per trusted Cloudflare client IP, per phone per hour and per-phone resend cooldown; verification has separate per-IP and per-phone quotas. Apply independent atomic quotas to sign-in, sign-up, password recovery, seller-contact lookup, chat creation, offer/swap actions and expensive search endpoints. Use trusted gateway-derived client identity where available; do not trust an arbitrary caller-provided forwarding header as the sole identity. Combine per-account, per-IP and per-resource limits, with cooldowns and abuse monitoring. A rate limit must be concurrency-safe in Postgres or a dedicated shared limiter; in-memory counters in an Edge Function are not sufficient.
 
 ## 5. Supabase RLS and database authorization
 
