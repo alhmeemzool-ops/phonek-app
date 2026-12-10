@@ -661,7 +661,7 @@ class AppState extends ChangeNotifier {
         await client.storage.from('listing-images').uploadBinary(
           path,
           await image.readAsBytes(),
-          fileOptions: FileOptions(contentType: _imageContentType(image.name), upsert: false),
+          fileOptions: FileOptions(contentType: _imageContentType(image.name), cacheControl: '31536000', upsert: false),
         );
         uploadedPaths.add(path);
         finalImageUrls.add(client.storage.from('listing-images').getPublicUrl(path));
