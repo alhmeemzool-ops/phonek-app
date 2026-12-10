@@ -15,8 +15,13 @@ declare
   uid uuid := auth.uid();
   listing_seller uuid;
 begin
-  if uid is null or public.is_admin() then
+  if public.is_admin()
+     or auth.role() = 'service_role'
+     or (uid is null and auth.role() is null) then
     return new;
+  end if;
+  if uid is null then
+    raise exception 'Authentication required' using errcode = '42501';
   end if;
 
   if tg_op = 'INSERT' then
@@ -68,8 +73,13 @@ declare
   lat double precision;
   lon double precision;
 begin
-  if uid is null or public.is_admin() then
+  if public.is_admin()
+     or auth.role() = 'service_role'
+     or (uid is null and auth.role() is null) then
     return new;
+  end if;
+  if uid is null then
+    raise exception 'Authentication required' using errcode = '42501';
   end if;
 
   if tg_op = 'DELETE' then

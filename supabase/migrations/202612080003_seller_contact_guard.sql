@@ -47,6 +47,10 @@ begin
     raise exception 'Seller is required' using errcode = '22023';
   end if;
 
+  -- Serialize lookups per requester so concurrent calls cannot race past
+  -- the hourly/daily quotas.
+  perform pg_advisory_xact_lock(hashtextextended(requester::text, 0));
+
   select exists (
     select 1 from public.seller_contact_events e
     where e.requester_id = requester

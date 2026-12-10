@@ -23,8 +23,13 @@ as $$
 declare
   uid uuid := auth.uid();
 begin
-  if public.is_admin() or uid is null then
+  if public.is_admin()
+     or auth.role() = 'service_role'
+     or (uid is null and auth.role() is null) then
     return new;
+  end if;
+  if uid is null then
+    raise exception 'Authentication required' using errcode = '42501';
   end if;
 
   if tg_op = 'INSERT' then
@@ -90,8 +95,13 @@ as $$
 declare
   uid uuid := auth.uid();
 begin
-  if public.is_admin() or uid is null then
+  if public.is_admin()
+     or auth.role() = 'service_role'
+     or (uid is null and auth.role() is null) then
     return new;
+  end if;
+  if uid is null then
+    raise exception 'Authentication required' using errcode = '42501';
   end if;
 
   if tg_op = 'INSERT' then
@@ -131,8 +141,13 @@ as $$
 declare
   uid uuid := auth.uid();
 begin
-  if public.is_admin() or uid is null then
+  if public.is_admin()
+     or auth.role() = 'service_role'
+     or (uid is null and auth.role() is null) then
     return new;
+  end if;
+  if uid is null then
+    raise exception 'Authentication required' using errcode = '42501';
   end if;
 
   if tg_op = 'INSERT' then
@@ -182,8 +197,13 @@ as $$
 declare
   uid uuid := auth.uid();
 begin
-  if public.is_admin() or uid is null then
+  if public.is_admin()
+     or auth.role() = 'service_role'
+     or (uid is null and auth.role() is null) then
     return new;
+  end if;
+  if uid is null then
+    raise exception 'Authentication required' using errcode = '42501';
   end if;
 
   if tg_op = 'INSERT' then
@@ -238,8 +258,13 @@ as $$
 declare
   uid uuid := auth.uid();
 begin
-  if public.is_admin() or uid is null then
+  if public.is_admin()
+     or auth.role() = 'service_role'
+     or (uid is null and auth.role() is null) then
     return new;
+  end if;
+  if uid is null then
+    raise exception 'Authentication required' using errcode = '42501';
   end if;
 
   if tg_op = 'INSERT' then
@@ -259,7 +284,8 @@ begin
     return new;
   end if;
 
-  if (to_jsonb(new) -> 'status') is distinct from (to_jsonb(old) -> 'status')
+  if (to_jsonb(new) -> 'user_id') is distinct from (to_jsonb(old) -> 'user_id')
+     or (to_jsonb(new) -> 'status') is distinct from (to_jsonb(old) -> 'status')
      or (to_jsonb(new) -> 'reviewed_by') is distinct from (to_jsonb(old) -> 'reviewed_by')
      or (to_jsonb(new) -> 'reviewed_at') is distinct from (to_jsonb(old) -> 'reviewed_at')
      or (to_jsonb(new) -> 'rejection_reason') is distinct from (to_jsonb(old) -> 'rejection_reason')

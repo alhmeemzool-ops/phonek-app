@@ -18,9 +18,14 @@ begin
     return new;
   end if;
 
-  -- No end-user identity: service_role, migrations and background jobs.
-  if auth.uid() is null then
+  -- Only trusted server contexts bypass end-user checks. An anonymous
+  -- request has no user id too, but must never receive this bypass.
+  if auth.role() = 'service_role'
+     or (auth.uid() is null and auth.role() is null) then
     return new;
+  end if;
+  if auth.uid() is null then
+    raise exception 'Authentication required' using errcode = '42501';
   end if;
 
   if tg_op = 'INSERT' then

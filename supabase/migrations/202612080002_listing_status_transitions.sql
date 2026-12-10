@@ -15,8 +15,13 @@ declare
   content_changed boolean;
 begin
   -- Admins and server-side jobs keep full control.
-  if public.is_admin() or auth.uid() is null then
+  if public.is_admin()
+     or auth.role() = 'service_role'
+     or (auth.uid() is null and auth.role() is null) then
     return new;
+  end if;
+  if auth.uid() is null then
+    raise exception 'Authentication required' using errcode = '42501';
   end if;
 
   if tg_op = 'INSERT' then
@@ -50,9 +55,23 @@ begin
     or new.ram is distinct from old.ram
     or new.city is distinct from old.city
     or new.damage_notes is distinct from old.damage_notes
-    or new.battery_health_percent is distinct from old.battery_health_percent;
+    or new.battery_health_percent is distinct from old.battery_health_percent
+    or new.old_price is distinct from old.old_price
+    or new.price_is_negotiable is distinct from old.price_is_negotiable
+    or new.price_on_call is distinct from old.price_on_call
+    or new.has_box is distinct from old.has_box
+    or new.has_charger is distinct from old.has_charger
+    or new.has_invoice is distinct from old.has_invoice
+    or new.has_earphones is distinct from old.has_earphones
+    or new.warranty is distinct from old.warranty
+    or new.accepts_swap is distinct from old.accepts_swap
+    or new.offer_discount_percent is distinct from old.offer_discount_percent;
 
   if new.status is distinct from old.status then
+    if content_changed and new.status <> 'pending_review' then
+      raise exception 'Content edits must return the listing to review'
+        using errcode = '42501';
+    end if;
     if new.status = 'pending_review' then
       if old.status not in ('active', 'rejected', 'expired', 'sold') then
         raise exception 'Invalid listing status transition' using errcode = '42501';
