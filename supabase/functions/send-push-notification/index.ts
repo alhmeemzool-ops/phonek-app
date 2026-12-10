@@ -12,11 +12,35 @@ type PushRequest = {
   message_id?: string;
 };
 
+type FcmResult = {
+  ok: boolean;
+  invalidToken: boolean;
+  retryable: boolean;
+};
+
 function json(data: Record<string, unknown>, status = 200) {
   return new Response(JSON.stringify(data), {
     status,
     headers: { ...corsHeaders, "Content-Type": "application/json" },
   });
+}
+
+function delay(ms: number) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+async function fetchWithTimeout(
+  input: string | URL,
+  init: RequestInit,
+  timeoutMs = 8000,
+): Promise<Response> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(input, { ...init, signal: controller.signal });
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 async function getFirebaseAccessToken() {
@@ -25,7 +49,7 @@ async function getFirebaseAccessToken() {
   const privateKey = Deno.env.get("FIREBASE_PRIVATE_KEY")?.replace(/\\n/g, "\n");
 
   if (!projectId || !clientEmail || !privateKey) {
-    throw new Error("إعدادات Firebase السرية غير مكتملة");
+    throw new Error("firebase_configuration_missing");
   }
 
   const now = Math.floor(Date.now() / 1000);
@@ -41,28 +65,89 @@ async function getFirebaseAccessToken() {
     .setExpirationTime(now + 3600)
     .sign(key);
 
-  const response = await fetch("https://oauth2.googleapis.com/token", {
-    method: "POST",
-    headers: { "Content-Type": "application/x-www-form-urlencoded" },
-    body: new URLSearchParams({
-      grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer",
-      assertion,
-    }),
-  });
+  const response = await fetchWithTimeout(
+    "https://oauth2.googleapis.com/token",
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({
+        grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer",
+        assertion,
+      }),
+    },
+    10000,
+  );
 
-  const body = await response.json();
+  const body = await response.json().catch(() => ({}));
   if (!response.ok || !body.access_token) {
-    throw new Error("تعذر الحصول على رمز Firebase");
+    throw new Error("firebase_oauth_failed");
   }
   return { accessToken: body.access_token as string, projectId };
 }
 
+async function sendToFcm(
+  projectId: string,
+  accessToken: string,
+  registrationToken: string,
+  message: Record<string, unknown>,
+): Promise<FcmResult> {
+  const url = `https://fcm.googleapis.com/v1/projects/${projectId}/messages:send`;
+
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      const response = await fetchWithTimeout(
+        url,
+        {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${accessToken}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ message: { ...message, token: registrationToken } }),
+        },
+        10000,
+      );
+
+      if (response.ok) return { ok: true, invalidToken: false, retryable: false };
+
+      const body = await response.json().catch(() => ({}));
+      const details = Array.isArray(body?.error?.details) ? body.error.details : [];
+      const providerCode = details.find((item: Record<string, unknown>) =>
+        typeof item?.errorCode === "string"
+      )?.errorCode;
+      const invalidToken =
+        providerCode === "UNREGISTERED" ||
+        providerCode === "INVALID_ARGUMENT" && response.status === 404;
+
+      if (invalidToken) {
+        return { ok: false, invalidToken: true, retryable: false };
+      }
+
+      const retryable = response.status === 429 || response.status >= 500;
+      if (!retryable || attempt === 2) {
+        return { ok: false, invalidToken: false, retryable };
+      }
+    } catch (_) {
+      if (attempt === 2) {
+        return { ok: false, invalidToken: false, retryable: true };
+      }
+    }
+
+    await delay(250 * (2 ** attempt));
+  }
+
+  return { ok: false, invalidToken: false, retryable: true };
+}
+
 Deno.serve(async (req) => {
+  const requestId = crypto.randomUUID();
+  const startedAt = Date.now();
+
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return json({ success: false, error: "method_not_allowed" }, 405);
 
   const authorization = req.headers.get("Authorization");
-  const token = authorization?.replace(/^Bearer\s+/i, "").trim();
+  const token = authorization?.replace(/^Bearer\\s+/i, "").trim();
   if (!token) return json({ success: false, error: "missing_jwt" }, 401);
 
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
@@ -94,7 +179,6 @@ Deno.serve(async (req) => {
   }
 
   const adminClient = createClient(supabaseUrl, serviceRoleKey);
-
   const { data: thread, error: threadError } = await adminClient
     .from("chat_threads")
     .select("id, buyer_id, seller_id")
@@ -125,7 +209,6 @@ Deno.serve(async (req) => {
   }
 
   const recipientId = senderId === buyerId ? sellerId : buyerId;
-
   const { data: senderCard } = await adminClient
     .from("public_seller_cards")
     .select("name")
@@ -140,9 +223,9 @@ Deno.serve(async (req) => {
 
   if (tokenError) return json({ success: false, error: "token_lookup_failed" }, 500);
 
-  const registrationTokens = (tokens ?? [])
+  const registrationTokens = [...new Set((tokens ?? [])
     .map((row) => String(row.token ?? "").trim())
-    .filter((value) => value.length > 0);
+    .filter((value) => value.length > 0))];
 
   if (registrationTokens.length === 0) {
     return json({
@@ -150,6 +233,7 @@ Deno.serve(async (req) => {
       sent: 0,
       recipient_id: recipientId,
       reason: "no_enabled_fcm_tokens",
+      request_id: requestId,
     });
   }
 
@@ -161,51 +245,91 @@ Deno.serve(async (req) => {
       ? `أرسل لك عرضاً بقيمة ${offerAmount} جنيه`
       : String(message.text ?? "").trim() || "أرسل لك رسالة جديدة";
 
-  const { accessToken, projectId } = await getFirebaseAccessToken();
-  let sent = 0;
-  let failed = 0;
-
-  for (const registrationToken of registrationTokens) {
-    const response = await fetch(
-      `https://fcm.googleapis.com/v1/projects/${projectId}/messages:send`,
-      {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${accessToken}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          message: {
-            token: registrationToken,
-            notification: {
-              title: `رسالة من ${senderName}`,
-              body: notificationBody,
-            },
-            data: {
-              thread_id: threadId,
-              message_id: messageId,
-              type,
-            },
-            android: {
-              priority: "high",
-              notification: {
-                channel_id: "phonek_alerts_v2",
-              },
-            },
-          },
-        }),
-      },
-    );
-
-    if (response.ok) sent++;
-    else failed++;
+  let credentials: { accessToken: string; projectId: string };
+  try {
+    credentials = await getFirebaseAccessToken();
+  } catch (_) {
+    console.error(JSON.stringify({
+      event: "phonek_push_provider_auth_failed",
+      request_id: requestId,
+    }));
+    return json({ success: false, error: "push_provider_unavailable", request_id: requestId }, 503);
   }
 
-  return json({
-    success: true,
+  const notification = {
+    notification: {
+      title: `رسالة من ${senderName}`,
+      body: notificationBody,
+    },
+    data: {
+      thread_id: threadId,
+      message_id: messageId,
+      type,
+    },
+    android: {
+      priority: "high",
+      notification: { channel_id: "phonek_alerts_v2" },
+    },
+  };
+
+  let sent = 0;
+  let failed = 0;
+  let disabled = 0;
+  let retryableFailures = 0;
+
+  // Bound outbound concurrency so a large token set cannot exhaust the
+  // Edge Function's sockets or overwhelm FCM in a single invocation.
+  for (let offset = 0; offset < registrationTokens.length; offset += 5) {
+    const batch = registrationTokens.slice(offset, offset + 5);
+    const results = await Promise.all(batch.map(async (registrationToken) => ({
+      registrationToken,
+      result: await sendToFcm(
+        credentials.projectId,
+        credentials.accessToken,
+        registrationToken,
+        notification,
+      ),
+    })));
+
+    for (const item of results) {
+      if (item.result.ok) {
+        sent++;
+      } else {
+        failed++;
+        if (item.result.retryable) retryableFailures++;
+        if (item.result.invalidToken) {
+          const { error } = await adminClient
+            .from("push_tokens")
+            .update({ enabled: false })
+            .eq("user_id", recipientId)
+            .eq("token", item.registrationToken);
+          if (!error) disabled++;
+        }
+      }
+    }
+  }
+
+  const elapsedMs = Date.now() - startedAt;
+  console.log(JSON.stringify({
+    event: "phonek_push_delivery_completed",
+    request_id: requestId,
+    message_id: messageId,
+    token_count: registrationTokens.length,
     sent,
     failed,
+    disabled,
+    retryable_failures: retryableFailures,
+    elapsed_ms: elapsedMs,
+  }));
+
+  return json({
+    success: failed === 0,
+    sent,
+    failed,
+    disabled,
+    retryable_failures: retryableFailures,
     recipient_id: recipientId,
     message_id: messageId,
-  });
+    request_id: requestId,
+  }, failed > 0 ? 207 : 200);
 });
