@@ -1,9 +1,11 @@
 import { test, expect } from '@playwright/test';
 
 async function exposeFlutterSemantics(page: import('@playwright/test').Page) {
-  const enableAccessibility = page.getByRole('button', { name: /Enable accessibility/i });
-  if (await enableAccessibility.isVisible().catch(() => false)) {
-    await enableAccessibility.click();
+  // Flutter positions its semantics placeholder outside the visual viewport.
+  // Dispatch its native click handler to enable the accessibility tree for assertions.
+  const placeholder = page.locator('flt-semantics-placeholder');
+  if (await placeholder.count()) {
+    await placeholder.evaluate((element) => (element as HTMLElement).click());
   }
 }
 
