@@ -37,6 +37,9 @@ begin
   if to_regclass('private.push_outbox_expired_lease_idx') is null then
     raise exception 'Missing push_outbox_expired_lease_idx';
   end if;
+  if to_regclass('private.push_outbox_terminal_retention_idx') is null then
+    raise exception 'Missing push_outbox_terminal_retention_idx';
+  end if;
   if not exists (
     select 1 from pg_trigger
     where tgname = 'trg_enqueue_chat_push_notification'
@@ -50,6 +53,12 @@ begin
   end if;
   if not has_function_privilege('service_role', 'public.claim_push_notification_jobs(integer)', 'EXECUTE') then
     raise exception 'Service role must be able to claim push jobs';
+  end if;
+  if has_function_privilege('authenticated', 'public.purge_push_notification_jobs(integer)', 'EXECUTE') then
+    raise exception 'Authenticated role must not purge push jobs';
+  end if;
+  if not has_function_privilege('service_role', 'public.purge_push_notification_jobs(integer)', 'EXECUTE') then
+    raise exception 'Service role must be able to purge terminal push jobs';
   end if;
 
   if has_function_privilege('anon', 'public.get_seller_contact(uuid)', 'EXECUTE') then
