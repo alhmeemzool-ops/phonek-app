@@ -1,0 +1,21 @@
+---
+title: "PhoneK engineering handbook"
+description: "Architecture, security, testing and release procedures for PhoneK."
+---
+
+# PhoneK engineering handbook
+
+PhoneK is a Flutter application for buying and selling phones in Sudan. It uses Supabase for authentication, Postgres, Storage, Realtime and Edge Functions, and Firebase Cloud Messaging for push notifications.
+
+## Engineering rules
+
+- Treat the Android application ID, signing key, release versioning and incremental updater as protected production interfaces.
+- Keep the Quick APK and Full Release pipelines separate.
+- Never put a Supabase service-role key, Firebase private key, WhatsApp token or other server secret in Flutter code or Git.
+- Require server-side authorization and RLS; hiding a button in the client is not access control.
+- Every security-sensitive change needs a regression test and an explicit rollback plan.
+- Never mark a backend change deployed until it has been applied and verified against the intended Supabase environment.
+
+## Current delivery boundary
+
+The scalability branch contains staged database and notification-queue changes. Those changes are not live until the linked Supabase project is active, migrations are reconciled, functions are deployed and live behavior is verified.
