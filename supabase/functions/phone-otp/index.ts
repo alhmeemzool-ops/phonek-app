@@ -113,7 +113,7 @@ Deno.serve(async (req) => {
       .filter(Boolean),
   );
   if (origin && !allowedOrigins.has(origin)) {
-    return reply({ error: 'Origin not allowed' }, 403, { 'Vary': 'Origin' });
+    return json({ error: 'Origin not allowed' }, 403, { 'Vary': 'Origin' });
   }
   const responseHeaders = origin
     ? { ...corsHeaders, 'Access-Control-Allow-Origin': origin }
