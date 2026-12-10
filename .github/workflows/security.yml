@@ -91,3 +91,44 @@ jobs:
         uses: actions/dependency-review-action@v4
         with:
           fail-on-severity: high
+
+  otp-sql-tests:
+    name: OTP atomicity, quotas and permissions (PostgreSQL)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: phonek_otp_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d phonek_otp_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+      - name: Create OTP test schema
+        env:
+          DATABASE_URL: postgres://postgres:postgres@localhost:5432/phonek_otp_test
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/fixtures/otp_security_schema.sql
+      - name: Apply historical OTP schema and new hardening migration
+        env:
+          DATABASE_URL: postgres://postgres:postgres@localhost:5432/phonek_otp_test
+        run: |
+          psql "$DATABASE_URL" -1 -v ON_ERROR_STOP=1 -f supabase/migrations/004_phone_otp.sql
+          psql "$DATABASE_URL" -1 -v ON_ERROR_STOP=1 -f supabase/migrations/202612100004_otp_security_atomicity.sql
+      - name: Verify OTP replay, lockout and permission behavior
+        env:
+          DATABASE_URL: postgres://postgres:postgres@localhost:5432/phonek_otp_test
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/otp_security_behavior.sql
+      - name: Verify rate limit under 24 concurrent requests
+        env:
+          DATABASE_URL: postgres://postgres:postgres@localhost:5432/phonek_otp_test
+        run: bash supabase/tests/otp_security_concurrency.sh
