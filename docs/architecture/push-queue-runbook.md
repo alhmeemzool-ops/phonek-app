@@ -33,7 +33,14 @@ Do not deploy only one part of this change. The trigger, dispatcher, worker, and
 
 ## Schedule the worker every minute
 
-The linked project must have the Supabase Vault, `pg_cron`, and `pg_net` features available. In the Supabase SQL Editor, store the project URL and service-role key in Vault. Replace the placeholders locally in the SQL editor; do not commit the actual values or send them in chat.
+The linked project must have the Supabase Vault, `pg_cron`, and `pg_net` features available. In the Supabase SQL Editor, enable the scheduler and HTTP extension if they are not already enabled:
+
+```sql
+create extension if not exists pg_cron;
+create extension if not exists pg_net with schema extensions;
+```
+
+Then store the project URL and service-role key in Vault. Replace the placeholders locally in the SQL editor; do not commit the actual values or send them in chat.
 
 ```sql
 select vault.create_secret(
