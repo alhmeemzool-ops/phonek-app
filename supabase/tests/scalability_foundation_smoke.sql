@@ -70,10 +70,7 @@ begin
 
   select p.prosecdef into v_security_definer
   from pg_proc p
-  join pg_namespace n on n.oid = p.pronamespace
-  where n.nspname = 'public'
-    and p.proname = 'get_seller_contact'
-    and pg_get_function_identity_arguments(p.oid) = 'uuid';
+  where p.oid = 'public.get_seller_contact(uuid)'::regprocedure;
 
   if v_security_definer is distinct from true then
     raise exception 'get_seller_contact must remain SECURITY DEFINER';
