@@ -207,9 +207,9 @@ Deno.serve(async (req) => {
     return json({ success: false, error: "queue_payload_lookup_failed", request_id: requestId }, 503);
   }
 
-  const messages = new Map((messageResult.data ?? []).map((row) => [row.id, row]));
-  const tokens = new Map((tokenResult.data ?? []).map((row) => [row.id, row]));
-  const senders = new Map((senderResult.data ?? []).map((row) => [row.id, row]));
+  const messages = new Map((messageResult.data ?? []).map((row) => [row.id, row] as const));
+  const tokens = new Map((tokenResult.data ?? []).map((row) => [row.id, row] as const));
+  const senders = new Map((senderResult.data ?? []).map((row) => [row.id, row] as const));
 
   let sent = 0;
   let failed = 0;
