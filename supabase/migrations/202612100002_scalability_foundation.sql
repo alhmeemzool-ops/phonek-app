@@ -60,20 +60,20 @@ begin
 
   -- Limit any account to 30 seller-contact lookups per rolling fixed hour.
   -- The counter is global to the actor, not per seller, to reduce bulk scraping.
-  insert into private.api_rate_limits (
+  insert into private.api_rate_limits as rl (
     actor_id, action, window_started_at, request_count
   )
   values (v_actor, 'seller_contact', v_now, 1)
   on conflict (actor_id, action) do update
     set window_started_at = case
-          when private.api_rate_limits.window_started_at <= v_now - interval '1 hour'
+          when rl.window_started_at <= v_now - interval '1 hour'
             then v_now
           else private.api_rate_limits.window_started_at
         end,
         request_count = case
           when private.api_rate_limits.window_started_at <= v_now - interval '1 hour'
             then 1
-          else private.api_rate_limits.request_count + 1
+          else rl.request_count + 1
         end
     where private.api_rate_limits.window_started_at <= v_now - interval '1 hour'
        or private.api_rate_limits.request_count < 30
