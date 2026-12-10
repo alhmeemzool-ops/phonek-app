@@ -1,6 +1,6 @@
 # PhoneK scalability architecture — 15 techniques
 
-**Status:** implementation plan and safe rollout contract. This document does not claim that any production infrastructure has been provisioned.
+**Status:** staged implementation. Phase-1 SQL changes are committed on the architecture branch but are not applied to Supabase and have not been runtime-tested. No production infrastructure is claimed as provisioned.
 
 ## Non-negotiable compatibility constraints
 
@@ -22,6 +22,34 @@
 - Supabase project linked to this account is currently **INACTIVE**. No production SQL, Edge Function deployment, or live verification can be performed until the project is active.
 
 ## Implementation map
+
+| # | Technique | Current implementation state |
+|---|---|---|
+| 01 Load balancing | Not provisioned; managed Supabase ingress/replica load balancer depends on active project and plan. |
+| 02 CDN | Not provisioned; public media cache policy and custom-domain/origin configuration remain pending. |
+| 03 Caching | Existing Flutter image caching and local recent-listing offline cache are present; shared TTL cache and invalidation are not implemented. |
+| 04 Rate limiting | **SQL migration authored:** atomic per-account cap of 30 seller-contact lookups per hour. Not deployed or behavior-tested. OTP and other endpoint limits remain pending. |
+| 05 Horizontal scaling | Stateless Edge Function pattern exists; no load test or capacity configuration yet. |
+| 06 Indexing | **SQL migration authored:** query-pattern indexes for active listings, seller listings, chat threads/messages, listing events, and enabled push tokens. Not deployed or query-plan-tested. |
+| 07 Replication | Not provisioned; no read replica or stale-read routing. |
+| 08 Sharding | Not implemented; no workload evidence justifies it yet. |
+| 09 Consistent hashing | Not implemented; no custom distributed cache/shard router exists. |
+| 10 Eventual consistency | Not formally implemented; consistency contracts and reconciliation tests remain pending. |
+| 11 Message queues | Not implemented; push delivery is still synchronous. Queue design and worker deployment remain pending. |
+| 12 Idempotency | Existing database uniqueness protects some entities, but request-level idempotency is not implemented end-to-end. |
+| 13 Microservices | Deliberately remains a modular monolith; no extraction justified. |
+| 14 Circuit breakers | No durable provider circuit breaker; bounded timeout/retry behavior remains pending. |
+| 15 Observability | Existing admin operations screen/logging is partial; production metrics, tracing, alerting, and redaction verification remain pending. |
+
+### Phase-1 SQL change authored
+
+File: `supabase/migrations/202612100002_scalability_foundation.sql`
+
+- Adds composite/partial indexes matching query shapes verified in `lib/data/app_state.dart`, `lib/screens/admin_operations_monitor_screen.dart`, and the push function.
+- Replaces `public.get_seller_contact(uuid)` with the same authenticated-only result shape plus an atomic per-account limit of 30 lookups per hour. The counter is global per account, rather than per seller, to make bulk scraping harder.
+- Adds only new objects/indexes and replaces one existing RPC; it does not rename historical migrations or touch Android release/signing/update files.
+- **Not applied:** the linked Supabase project is inactive. The migration still needs staging execution, query-plan review, concurrency testing, and Supabase security/performance advisor review before production.
+
 
 | # | Technique | PhoneK implementation target | Acceptance evidence |
 |---|---|---|---|
@@ -53,7 +81,7 @@
 
 ## Deployment gates
 
-- Activate and verify the linked Supabase project before applying migrations or deploying Edge Functions.
+- Activate and verify the linked Supabase project before applying migrations or deploying Edge Functions. Reactivation may incur charges and requires owner approval.
 - Inspect live schema and migration history first; do not assume repository migrations exactly match production.
 - Use a Supabase development branch or staging project for DDL and function validation.
 - Run Supabase security/performance/health issue checks after each database change.
@@ -63,4 +91,4 @@
 
 ## Explicitly not done yet
 
-No CDN, load balancer, read replica, sharding topology, distributed cache, queue worker, or production observability service has been provisioned by this commit. These require provider/account configuration and live validation. The linked Supabase project is inactive, so production changes are blocked.
+No CDN, load balancer, read replica, sharding topology, distributed cache, queue worker, or production observability service has been provisioned. The phase-1 SQL migration is committed but unexecuted. All production changes remain blocked while the linked Supabase project is inactive; reactivation must be approved because it may restart billing.
