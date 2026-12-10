@@ -1,0 +1,18 @@
+{
+  "$schema": "https://mintlify.com/docs.json",
+  "name": "PhoneK Developer Docs",
+  "theme": "mint",
+  "colors": {
+    "primary": "#16B981",
+    "light": "#F7F3EA",
+    "dark": "#0B0F14"
+  },
+  "navigation": {
+    "groups": [
+      { "group": "Start here", "pages": ["docs/index"] },
+      { "group": "Architecture", "pages": ["docs/architecture/scalability-15-techniques"] },
+      { "group": "Security", "pages": ["docs/security/security-baseline"] },
+      { "group": "Engineering workflow", "pages": ["docs/development/testing-and-deployment"] }
+    ]
+  }
+}
