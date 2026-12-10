@@ -29,7 +29,7 @@
 | 02 CDN | Not provisioned; public media cache policy and custom-domain/origin configuration remain pending. |
 | 03 Caching | Existing Flutter image caching and local recent-listing offline cache are present; shared TTL cache and invalidation are not implemented. |
 | 04 Rate limiting | **SQL migration authored:** atomic per-account cap of 30 seller-contact lookups per hour. Not deployed or behavior-tested. OTP and other endpoint limits remain pending. |
-| 05 Horizontal scaling | Stateless Edge Function pattern exists; no load test or capacity configuration yet. |
+| 05 Horizontal scaling | Push function now caps concurrent FCM requests at five per batch; platform-level scaling and load testing remain pending. |
 | 06 Indexing | **SQL migration authored:** query-pattern indexes for active listings, seller listings, chat threads/messages, listing events, and enabled push tokens. Not deployed or query-plan-tested. |
 | 07 Replication | Not provisioned; no read replica or stale-read routing. |
 | 08 Sharding | Not implemented; no workload evidence justifies it yet. |
@@ -38,8 +38,8 @@
 | 11 Message queues | Not implemented; push delivery is still synchronous. Queue design and worker deployment remain pending. |
 | 12 Idempotency | Existing database uniqueness protects some entities, but request-level idempotency is not implemented end-to-end. |
 | 13 Microservices | Deliberately remains a modular monolith; no extraction justified. |
-| 14 Circuit breakers | No durable provider circuit breaker; bounded timeout/retry behavior remains pending. |
-| 15 Observability | Existing admin operations screen/logging is partial; production metrics, tracing, alerting, and redaction verification remain pending. |
+| 14 Circuit breakers | Partial resilience only: FCM/OAuth calls have bounded timeouts and retry transient failures up to three attempts. A cross-invocation circuit breaker and outage-state tests are not implemented. |
+| 15 Observability | Push delivery now emits structured, redacted completion/failure logs with request ID and latency. Dashboards, traces, alerts, and end-to-end redaction checks remain pending. |
 
 ### Phase-1 SQL change authored
 
@@ -47,6 +47,7 @@ File: `supabase/migrations/202612100002_scalability_foundation.sql`
 
 - Adds composite/partial indexes matching query shapes verified in `lib/data/app_state.dart`, `lib/screens/admin_operations_monitor_screen.dart`, and the push function.
 - Replaces `public.get_seller_contact(uuid)` with the same authenticated-only result shape plus an atomic per-account limit of 30 lookups per hour. The counter is global per account, rather than per seller, to make bulk scraping harder.
+- Hardens `send-push-notification`: five-token bounded concurrency, 8–10 second provider timeouts, bounded transient retries, invalid-token deactivation, and structured logs without token/message-body logging.
 - Adds only new objects/indexes and replaces one existing RPC; it does not rename historical migrations or touch Android release/signing/update files.
 - **Not applied:** the linked Supabase project is inactive. The migration still needs staging execution, query-plan review, concurrency testing, and Supabase security/performance advisor review before production.
 
