@@ -31,6 +31,9 @@ begin
   if to_regclass('private.push_notification_outbox') is null then
     raise exception 'Missing private.push_notification_outbox table';
   end if;
+  if to_regclass('private.provider_circuit_breakers') is null then
+    raise exception 'Missing private.provider_circuit_breakers table';
+  end if;
   if to_regclass('private.push_outbox_ready_idx') is null then
     raise exception 'Missing push_outbox_ready_idx';
   end if;
@@ -59,6 +62,18 @@ begin
   end if;
   if not has_function_privilege('service_role', 'public.purge_push_notification_jobs(integer)', 'EXECUTE') then
     raise exception 'Service role must be able to purge terminal push jobs';
+  end if;
+  if has_function_privilege('authenticated', 'public.try_acquire_provider_circuit(text)', 'EXECUTE') then
+    raise exception 'Authenticated role must not acquire provider circuit';
+  end if;
+  if not has_function_privilege('service_role', 'public.try_acquire_provider_circuit(text)', 'EXECUTE') then
+    raise exception 'Service role must be able to acquire provider circuit';
+  end if;
+  if has_function_privilege('authenticated', 'public.record_provider_circuit_result(text,boolean,text)', 'EXECUTE') then
+    raise exception 'Authenticated role must not change provider circuit state';
+  end if;
+  if not has_function_privilege('service_role', 'public.record_provider_circuit_result(text,boolean,text)', 'EXECUTE') then
+    raise exception 'Service role must be able to record provider circuit results';
   end if;
 
   if has_function_privilege('anon', 'public.get_seller_contact(uuid)', 'EXECUTE') then
