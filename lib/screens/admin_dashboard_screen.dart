@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'admin_feature_management_screen.dart';
-import '../data/app_state.dart';
 import '../theme/app_theme.dart';
 import 'admin_operations_monitor_screen.dart';
 import 'admin_shop_applications_screen.dart';
@@ -37,9 +35,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
       final user = client.auth.currentUser;
       if (user == null) throw const AuthException('يجب تسجيل الدخول أولاً');
       final adminResult = await client.rpc('is_admin');
-      final knownAdmin = user.id == '2fbf66e9-9234-4ad4-8d33-6db4603530f8';
-      final appStateAdmin = context.read<AppState>().isAdmin;
-      if (adminResult != true && !knownAdmin && !appStateAdmin) {
+      if (adminResult != true) {
         if (mounted) setState(() { _authorized = false; _loading = false; });
         return;
       }
@@ -56,8 +52,12 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
       }
       var shopPending = 0;
       try {
-        final shopRows = await client.from('shop_verification_requests').select('id').eq('status', 'pending');
-        shopPending = (shopRows as List).length;
+        final apps = await client.from('shop_applications').select('id').eq('verification_status', 'pending');
+        shopPending += (apps as List).length;
+      } catch (_) {}
+      try {
+        final legacy = await client.from('shop_verification_requests').select('id').eq('status', 'pending');
+        shopPending += (legacy as List).length;
       } catch (_) {}
       if (!mounted) return;
       setState(() { _authorized = true; _totalListings = rows.length; _totalViews = views; _featured = featured; _pending = pending.length; _pendingListings = pending; _allListings = (rows as List).whereType<Map<String, dynamic>>().toList(); _pendingShopApplications = shopPending; _loading = false; });
@@ -83,7 +83,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     }
     try {
       final updateData = <String, dynamic>{
-        'status': approve ? 'active' : 'frozen',
+        'status': approve ? 'active' : 'rejected',
         'reviewed_at': DateTime.now().toUtc().toIso8601String(),
         'reviewed_by': user.id,
       };

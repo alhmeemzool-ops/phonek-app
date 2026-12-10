@@ -93,7 +93,7 @@ class _MerchantCatalogScreenState extends State<MerchantCatalogScreen> {
     try {
       await Supabase.instance.client.from('listings').update({'title': title.text.trim(), 'price': int.tryParse(price.text.replaceAll(',', '')) ?? row['price'], 'city': city.text.trim(), 'description': description.text.trim()}).eq('id', row['id']).eq('seller_id', userId);
       await _load();
-      if (mounted) _message('تم تحديث الإعلان');
+      if (mounted) _message('تم تحديث الإعلان وسيُراجع قبل النشر');
     } catch (e) { if (mounted) _message('تعذر تعديل الإعلان: $e'); }
   }
 
@@ -107,7 +107,7 @@ class _MerchantCatalogScreenState extends State<MerchantCatalogScreen> {
   }
 
   DeviceCondition _condition(String? value) { switch (value) { case 'new': case 'newDevice': return DeviceCondition.newDevice; case 'minor_scratches': case 'minorScratches': return DeviceCondition.minorScratches; case 'cracked': return DeviceCondition.cracked; default: return DeviceCondition.excellent; } }
-  ListingStatus _status(String? value) { switch (value) { case 'sold': return ListingStatus.sold; case 'frozen': return ListingStatus.frozen; case 'expired': return ListingStatus.expired; case 'pending_review': case 'pendingReview': return ListingStatus.pendingReview; default: return ListingStatus.active; } }
+  ListingStatus _status(String? value) { switch (value) { case 'sold': return ListingStatus.sold; case 'frozen': return ListingStatus.frozen; case 'expired': return ListingStatus.expired; case 'rejected': return ListingStatus.rejected; case 'pending_review': case 'pendingReview': return ListingStatus.pendingReview; default: return ListingStatus.active; } }
 
   @override
   Widget build(BuildContext context) => Scaffold(

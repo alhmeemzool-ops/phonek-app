@@ -5,7 +5,7 @@
 ## الحالة الحالية
 
 - Flutter **3.47.2**.
-- الإصدار الفعلي في `pubspec.yaml`: **1.0.86+86**.
+- الإصدار الفعلي في `pubspec.yaml`: **1.0.96+96**.
 - Supabase: قاعدة البيانات، RLS، Storage، Edge Functions، وRealtime مستخدمة في التطبيق.
 - Firebase/FCM: منفذ للإشعارات المحلية والدفع، مع حفظ توكنات FCM في جدول `push_tokens`.
 - الإعلانات تُقرأ من Supabase، وبيانات البائع العامة تأتي من `public_seller_cards` دون أرقام الهاتف.
@@ -49,7 +49,7 @@ flutter test
 ارفع رقم الإصدار في `pubspec.yaml` قبل أي إصدار جديد:
 
 ```yaml
-version: 1.0.87+87
+version: 1.0.97+97
 ```
 
 ثم ادفع إلى `main`. سير عمل GitHub Actions يقوم بالبناء والتحقق من `versionCode` وحساب SHA-256 وإنشاء patch عند صلاحيته ونشر `update.json` بعد التحقق.
@@ -88,9 +88,13 @@ version: 1.0.87+87
 ## الأمان
 
 - RLS هو خط الدفاع الأساسي لبيانات المستخدم.
-- صلاحيات الأدمن تعتمد على RPC الخادم `is_admin()` ولا توجد هوية أدمن ثابتة داخل التطبيق.
+- صلاحيات الأدمن تُشتق فقط من `profiles.is_admin` أو `app_metadata.role` عبر `is_admin()`، ولا توجد هوية أدمن ثابتة في كود التطبيق.
+- حقول `is_admin` و`is_shop` و`is_verified_store` و`shop_verification_status` محمية بتريجر على الخادم.
+- انتقالات حالة الإعلان مفروضة على الخادم، وتعديل إعلان معتمد يعيده إلى المراجعة.
+- أرقام البائعين محدودة ومُسجّلة في `seller_contact_events` (20 بائعًا مختلفًا/ساعة و100/يوم لكل حساب).
+- OTP يُخزّن كـ HMAC-SHA256 ويُستهلك ذريًا عبر `verify_otp_challenge`، مع حد لكل رقم ولكل IP.
 - Edge Functions الحساسة تتحقق من JWT قبل تنفيذ العملية.
-- لا توجد مفاتيح خدمة أو أسرار Firebase داخل تطبيق Flutter.
+- لا توجد مفاتيح خدمة أو أسرار Firebase داخل تطبيق Flutter. ملف `android/app/google-services.json` إعداد عميل عام ويجب تقييد مفتاحه في Google Cloud بالحزمة `com.phonek.phonek_app` وبصمة توقيع الإصدار.
 
 ## البناء المحلي
 

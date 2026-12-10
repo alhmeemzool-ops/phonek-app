@@ -1,4 +1,5 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.57.0';
+import { clientIp } from './ip.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -12,15 +13,36 @@ const json = (body: unknown, status = 200) => new Response(JSON.stringify(body),
 });
 
 const normalizePhone = (value: string) => {
-  const digits = value.replace(/[^0-9]/g, '');
+  let digits = value.replace(/[^0-9]/g, '');
+  if (digits.startsWith('00')) digits = digits.slice(2);
+  // Sudan local format: 0XXXXXXXXX -> 249XXXXXXXXX.
+  if (digits.startsWith('0') && digits.length === 10) digits = `249${digits.slice(1)}`;
+  else if (digits.length === 9 && digits.startsWith('9')) digits = `249${digits}`;
   if (digits.length < 8 || digits.length > 15) throw new Error('رقم الهاتف غير صالح');
   return `+${digits}`;
 };
 
+const toHex = (buffer: ArrayBuffer) =>
+  Array.from(new Uint8Array(buffer)).map((b) => b.toString(16).padStart(2, '0')).join('');
+
 const hashOtp = async (code: string, secret: string) => {
+  const key = await crypto.subtle.importKey(
+    'raw',
+    new TextEncoder().encode(secret),
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    ['sign'],
+  );
+  const signature = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(code));
+  return toHex(signature);
+};
+
+// Temporary compatibility path for challenges issued before the HMAC change.
+// Remove once all pre-migration codes (max 5 minutes) have expired.
+const legacyHashOtp = async (code: string, secret: string) => {
   const data = new TextEncoder().encode(`${secret}:${code}`);
   const digest = await crypto.subtle.digest('SHA-256', data);
-  return Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, '0')).join('');
+  return toHex(digest);
 };
 
 const randomOtp = () => {
@@ -85,7 +107,7 @@ Deno.serve(async (req) => {
     if (!secret) return json({ error: 'OTP service is not configured' }, 503);
 
     if (action === 'send') {
-      const sourceIp = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ?? 'unknown';
+      const sourceIp = clientIp(req.headers);
       const ipKey = await hashOtp(sourceIp, secret);
       const quota = await admin.rpc('consume_otp_ip_quota', {
         p_key_hash: ipKey,
@@ -106,6 +128,19 @@ Deno.serve(async (req) => {
       if (recent.data?.[0]) {
         const elapsed = Date.now() - new Date(recent.data[0].last_sent_at).getTime();
         if (elapsed < 60_000) return json({ error: 'انتظر دقيقة قبل طلب رمز جديد' }, 429);
+      }
+
+      // Cap the number of codes sent to a single phone number, independently
+      // of the source IP, so rotating IPs cannot flood one victim.
+      const phoneKey = await hashOtp(`phone:${phoneE164}`, secret);
+      const phoneQuota = await admin.rpc('consume_otp_ip_quota', {
+        p_key_hash: phoneKey,
+        p_window_seconds: 3600,
+        p_max_requests: 5,
+      });
+      if (phoneQuota.error) throw phoneQuota.error;
+      if (phoneQuota.data !== true) {
+        return json({ error: 'تم تجاوز عدد الرموز المسموح لهذا الرقم. حاول لاحقاً' }, 429);
       }
 
       const codeValue = randomOtp();
@@ -133,36 +168,23 @@ Deno.serve(async (req) => {
     }
 
     if (action === 'verify') {
-      const rowResult = await admin.from('phone_otp_challenges')
-        .select('id,code_hash,attempts,max_attempts,expires_at')
-        .eq('phone_e164', phoneE164)
-        .is('consumed_at', null)
-        .order('created_at', { ascending: false })
-        .limit(1)
-        .maybeSingle();
-      if (rowResult.error) throw rowResult.error;
-      const challenge = rowResult.data;
-      if (!challenge) {
-        await logLogin(null, phoneE164, false);
-        return json({ error: 'لا يوجد رمز فعال' }, 400);
-      }
-      if (new Date(challenge.expires_at).getTime() <= Date.now()) {
-        await logLogin(null, phoneE164, false);
-        return json({ error: 'انتهت صلاحية الرمز' }, 400);
-      }
-      if (challenge.attempts >= challenge.max_attempts) {
-        await logLogin(null, phoneE164, false);
-        return json({ error: 'تم تجاوز عدد المحاولات' }, 429);
-      }
-
       const expected = await hashOtp(String(code ?? ''), secret);
-      if (expected !== challenge.code_hash) {
-        await admin.from('phone_otp_challenges').update({ attempts: challenge.attempts + 1 }).eq('id', challenge.id);
+      const legacyExpected = await legacyHashOtp(String(code ?? ''), secret);
+      const verification = await admin.rpc('verify_otp_challenge', {
+        p_phone: phoneE164,
+        p_code_hash: expected,
+        p_legacy_code_hash: legacyExpected,
+      });
+      if (verification.error) throw verification.error;
+
+      const status = (verification.data as { status?: string } | null)?.status;
+      if (status !== 'ok') {
         await logLogin(null, phoneE164, false);
+        if (status === 'too_many_attempts') return json({ error: 'تم تجاوز عدد المحاولات' }, 429);
+        if (status === 'expired') return json({ error: 'انتهت صلاحية الرمز' }, 400);
+        if (status === 'not_found') return json({ error: 'لا يوجد رمز فعال' }, 400);
         return json({ error: 'رمز التحقق غير صحيح' }, 400);
       }
-
-      await admin.from('phone_otp_challenges').update({ consumed_at: new Date().toISOString() }).eq('id', challenge.id);
 
       const lookup = await admin.rpc('find_auth_user_by_phone', { p_phone: phoneE164 });
       if (lookup.error) throw lookup.error;
@@ -200,6 +222,13 @@ Deno.serve(async (req) => {
     return json({ error: 'إجراء غير معروف' }, 400);
   } catch (error) {
     console.error(error);
-    return json({ error: error instanceof Error ? error.message : 'حدث خطأ غير متوقع' }, 500);
+    const safeMessages = new Set([
+      'رقم الهاتف غير صالح',
+      'تعذر إرسال رمز التحقق عبر WhatsApp',
+    ]);
+    const message = error instanceof Error && safeMessages.has(error.message)
+      ? error.message
+      : 'حدث خطأ غير متوقع. حاول لاحقاً';
+    return json({ error: message }, 500);
   }
 });

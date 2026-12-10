@@ -1,5 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.0";
 import { importPKCS8, SignJWT } from "npm:jose@5.10.0";
+import { shouldSendPush } from "./preferences.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -125,6 +126,21 @@ Deno.serve(async (req) => {
   }
 
   const recipientId = senderId === buyerId ? sellerId : buyerId;
+
+  const { data: preferences } = await adminClient
+    .from("notification_preferences")
+    .select("messages, offers")
+    .eq("user_id", recipientId)
+    .maybeSingle();
+
+  if (!shouldSendPush(preferences, String(message.type ?? "text"))) {
+    return json({
+      success: true,
+      sent: 0,
+      recipient_id: recipientId,
+      reason: "disabled_by_recipient",
+    });
+  }
 
   const { data: senderCard } = await adminClient
     .from("public_seller_cards")

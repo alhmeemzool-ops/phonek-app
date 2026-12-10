@@ -8,9 +8,12 @@ on:
       - 'lib/**'
       - 'test/**'
       - 'integration_test/**'
+      - 'android/**'
+      - 'ios/**'
+      - 'supabase/**'
       - 'pubspec.yaml'
       - 'pubspec.lock'
-      - '.github/workflows/device-matrix.yml'
+      - '.github/workflows/**'
 
 permissions:
   contents: read

@@ -264,6 +264,7 @@ class _PhoneDetailsScreenState extends State<PhoneDetailsScreen> {
   }
 
   Future<void> _whatsapp(BuildContext context) async {
+    await _recordContact();
     try {
       final contact = await context.read<AppState>().getSellerContact(listing.seller.id);
       var number = (contact['whatsapp']?.trim().isNotEmpty == true ? contact['whatsapp']! : contact['phone'] ?? '')
