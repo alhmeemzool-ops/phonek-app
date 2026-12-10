@@ -68,15 +68,15 @@ begin
     set window_started_at = case
           when rl.window_started_at <= v_now - interval '1 hour'
             then v_now
-          else private.api_rate_limits.window_started_at
+          else rl.window_started_at
         end,
         request_count = case
-          when private.api_rate_limits.window_started_at <= v_now - interval '1 hour'
+          when rl.window_started_at <= v_now - interval '1 hour'
             then 1
           else rl.request_count + 1
         end
-    where private.api_rate_limits.window_started_at <= v_now - interval '1 hour'
-       or private.api_rate_limits.request_count < 30
+    where rl.window_started_at <= v_now - interval '1 hour'
+       or rl.request_count < 30
   returning request_count into v_hits;
 
   if v_hits is null then
