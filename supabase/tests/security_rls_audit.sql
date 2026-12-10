@@ -11,7 +11,6 @@ BEGIN
   JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
   WHERE n.nspname = 'public'
     AND c.relkind IN ('r', 'p')
-    AND NOT c.relispartition
     AND NOT c.relrowsecurity;
 
   IF v_tables IS NOT NULL THEN
@@ -44,8 +43,8 @@ WHERE n.nspname = 'public'
   AND p.prosecdef
   AND NOT EXISTS (
     SELECT 1
-    FROM unnest(coalesce(p.proconfig, ARRAY[]::text[])) AS setting
-    WHERE setting LIKE 'search_path=%'
+    FROM unnest(coalesce(p.proconfig, ARRAY[]::text[])) AS config(setting)
+    WHERE config.setting LIKE 'search_path=%'
   )
 ORDER BY object_name;
 
@@ -62,8 +61,8 @@ WHERE n.nspname = 'public'
        OR has_table_privilege('authenticated', c.oid, 'SELECT'))
   AND NOT EXISTS (
     SELECT 1
-    FROM unnest(coalesce(c.reloptions, ARRAY[]::text[])) AS option
-    WHERE option = 'security_invoker=true'
+    FROM unnest(coalesce(c.reloptions, ARRAY[]::text[])) AS view_option(option)
+    WHERE view_option.option = 'security_invoker=true'
   )
 ORDER BY object_name;
 
