@@ -1,14 +1,18 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.57.0';
 
 const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
+  'Vary': 'Origin',
 };
 
-const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), {
+const json = (
+  body: unknown,
+  status = 200,
+  headers: Record<string, string> = corsHeaders,
+) => new Response(JSON.stringify(body), {
   status,
-  headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+  headers: { ...headers, 'Content-Type': 'application/json' },
 });
 
 const normalizePhone = (value: string) => {
@@ -101,70 +105,82 @@ async function sendWhatsAppOtp(phone: string, code: string) {
 
 Deno.serve(async (req) => {
   const requestId = crypto.randomUUID();
-  if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
-  if (req.method !== 'POST') return json({ error: 'Method not allowed' }, 405);
+  const origin = req.headers.get('origin');
+  const allowedOrigins = new Set(
+    (Deno.env.get('PHONEK_ALLOWED_ORIGINS') ?? '')
+      .split(',')
+      .map((value) => value.trim())
+      .filter(Boolean),
+  );
+  if (origin && !allowedOrigins.has(origin)) {
+    return reply({ error: 'Origin not allowed' }, 403, { 'Vary': 'Origin' });
+  }
+  const responseHeaders = origin
+    ? { ...corsHeaders, 'Access-Control-Allow-Origin': origin }
+    : corsHeaders;
+  const reply = (body: unknown, status = 200) => json(body, status, responseHeaders);
+
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: responseHeaders });
+  if (req.method !== 'POST') return reply({ error: 'Method not allowed' }, 405);
 
   try {
     const contentType = (req.headers.get('content-type') ?? '').split(';')[0].trim().toLowerCase();
     if (contentType !== 'application/json') {
-      return json({ error: 'نوع الطلب غير مدعوم' }, 415);
+      return reply({ error: 'نوع الطلب غير مدعوم' }, 415);
     }
 
     const rawBody = await req.text();
     if (new TextEncoder().encode(rawBody).byteLength > 4096) {
-      return json({ error: 'حجم الطلب أكبر من المسموح' }, 413);
+      return reply({ error: 'حجم الطلب أكبر من المسموح' }, 413);
     }
 
     let payload: Record<string, unknown>;
     try {
       const parsed: unknown = JSON.parse(rawBody);
       if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
-        return json({ error: 'بيانات الطلب غير صالحة' }, 400);
+        return reply({ error: 'بيانات الطلب غير صالحة' }, 400);
       }
       payload = parsed as Record<string, unknown>;
     } catch {
-      return json({ error: 'صيغة الطلب غير صالحة' }, 400);
+      return reply({ error: 'صيغة الطلب غير صالحة' }, 400);
     }
 
     const action = payload.action;
     if (action !== 'send' && action !== 'verify') {
-      return json({ error: 'إجراء غير معروف' }, 400);
+      return reply({ error: 'إجراء غير معروف' }, 400);
     }
     if (typeof payload.phone !== 'string' || payload.phone.length > 32) {
-      return json({ error: 'رقم الهاتف غير صالح' }, 400);
+      return reply({ error: 'رقم الهاتف غير صالح' }, 400);
     }
 
     const phoneE164 = normalizePhone(payload.phone);
     let codeValue: string | null = null;
     if (action === 'verify') {
       if (typeof payload.code !== 'string' || payload.code.length > 12) {
-        return json({ error: 'رمز التحقق غير صالح' }, 400);
+        return reply({ error: 'رمز التحقق غير صالح' }, 400);
       }
       codeValue = normalizeOtp(payload.code);
       if (!/^\d{6}$/.test(codeValue)) {
-        return json({ error: 'رمز التحقق يجب أن يتكون من ستة أرقام' }, 400);
+        return reply({ error: 'رمز التحقق يجب أن يتكون من ستة أرقام' }, 400);
       }
     }
 
     const secret = Deno.env.get('PHONE_OTP_SECRET');
-    if (!secret) return json({ error: 'OTP service is not configured' }, 503);
+    if (!secret) return reply({ error: 'OTP service is not configured' }, 503);
 
     // Prefer gateway-provided address headers. Per-phone quotas remain active
     // even if the gateway does not provide a client IP.
-    const sourceIp = req.headers.get('cf-connecting-ip')?.trim()
-      || req.headers.get('x-real-ip')?.trim()
-      || req.headers.get('x-forwarded-for')?.split(',')[0]?.trim()
-      || null;
+    const sourceIp = req.headers.get('cf-connecting-ip')?.trim() || null;
 
     if (action === 'send') {
       if (sourceIp && !await consumeQuota(`send-ip:${sourceIp}`, secret, 3600, 10)) {
-        return json({ error: 'تم تجاوز عدد طلبات التحقق. حاول لاحقاً' }, 429);
+        return reply({ error: 'تم تجاوز عدد طلبات التحقق. حاول لاحقاً' }, 429);
       }
       if (!await consumeQuota(`send-phone-hour:${phoneE164}`, secret, 3600, 5)) {
-        return json({ error: 'تم تجاوز عدد رموز التحقق لهذا الرقم. حاول لاحقاً' }, 429);
+        return reply({ error: 'تم تجاوز عدد رموز التحقق لهذا الرقم. حاول لاحقاً' }, 429);
       }
       if (!await consumeQuota(`send-phone-cooldown:${phoneE164}`, secret, 60, 1)) {
-        return json({ error: 'انتظر دقيقة قبل طلب رمز جديد' }, 429);
+        return reply({ error: 'انتظر دقيقة قبل طلب رمز جديد' }, 429);
       }
 
       const recent = await admin.from('phone_otp_challenges')
@@ -177,7 +193,7 @@ Deno.serve(async (req) => {
       if (recent.error) throw new Error('OTP challenge lookup failed');
       if (recent.data?.[0]) {
         const elapsed = Date.now() - new Date(recent.data[0].last_sent_at).getTime();
-        if (elapsed < 60_000) return json({ error: 'انتظر دقيقة قبل طلب رمز جديد' }, 429);
+        if (elapsed < 60_000) return reply({ error: 'انتظر دقيقة قبل طلب رمز جديد' }, 429);
       }
 
       const code = randomOtp();
@@ -201,14 +217,14 @@ Deno.serve(async (req) => {
       if (inserted.error) throw new Error('OTP challenge creation failed');
 
       await sendWhatsAppOtp(phoneE164, code);
-      return json({ ok: true, expiresInSeconds: 300, resendAfterSeconds: 60 });
+      return reply({ ok: true, expiresInSeconds: 300, resendAfterSeconds: 60 });
     }
 
     if (sourceIp && !await consumeQuota(`verify-ip:${sourceIp}`, secret, 3600, 30)) {
-      return json({ error: 'تم تجاوز عدد محاولات التحقق. حاول لاحقاً' }, 429);
+      return reply({ error: 'تم تجاوز عدد محاولات التحقق. حاول لاحقاً' }, 429);
     }
     if (!await consumeQuota(`verify-phone:${phoneE164}`, secret, 3600, 10)) {
-      return json({ error: 'تم تجاوز عدد محاولات التحقق لهذا الرقم' }, 429);
+      return reply({ error: 'تم تجاوز عدد محاولات التحقق لهذا الرقم' }, 429);
     }
 
     const rowResult = await admin.from('phone_otp_challenges')
@@ -223,7 +239,7 @@ Deno.serve(async (req) => {
     const challenge = rowResult.data;
     if (!challenge) {
       await logLogin(null, phoneE164, false);
-      return json({ error: 'لا يوجد رمز فعال أو انتهت صلاحيته' }, 400);
+      return reply({ error: 'لا يوجد رمز فعال أو انتهت صلاحيته' }, 400);
     }
 
     const candidateHash = await hashOtp(codeValue!, secret);
@@ -237,12 +253,12 @@ Deno.serve(async (req) => {
     if (status !== 'verified') {
       await logLogin(null, phoneE164, false);
       if (status === 'locked') {
-        return json({ error: 'تم تجاوز عدد المحاولات. اطلب رمزاً جديداً' }, 429);
+        return reply({ error: 'تم تجاوز عدد المحاولات. اطلب رمزاً جديداً' }, 429);
       }
       if (status === 'invalid') {
-        return json({ error: 'رمز التحقق غير صحيح' }, 400);
+        return reply({ error: 'رمز التحقق غير صحيح' }, 400);
       }
-      return json({ error: 'لا يوجد رمز فعال أو انتهت صلاحيته' }, 400);
+      return reply({ error: 'لا يوجد رمز فعال أو انتهت صلاحيته' }, 400);
     }
 
     const lookup = await admin.rpc('find_auth_user_by_phone', { p_phone: phoneE164 });
@@ -273,15 +289,15 @@ Deno.serve(async (req) => {
     if (!tokenResponse.ok || !session.access_token || !session.refresh_token) {
       console.error('Phone OTP token exchange failed', JSON.stringify({ request_id: requestId, status: tokenResponse.status }));
       await logLogin(userId, phoneE164, false);
-      return json({ error: 'تم التحقق من الهاتف لكن تعذر إنشاء جلسة الدخول' }, 500);
+      return reply({ error: 'تم التحقق من الهاتف لكن تعذر إنشاء جلسة الدخول' }, 500);
     }
     await logLogin(userId, phoneE164, true);
-    return json({ ok: true, accessToken: session.access_token, refreshToken: session.refresh_token });
+    return reply({ ok: true, accessToken: session.access_token, refreshToken: session.refresh_token });
   } catch (error) {
     console.error('Phone OTP request failed', JSON.stringify({
       request_id: requestId,
       error_name: error instanceof Error ? error.name : 'unknown',
     }));
-    return json({ error: 'تعذر إكمال الطلب. حاول مرة أخرى لاحقاً' }, 500);
+    return reply({ error: 'تعذر إكمال الطلب. حاول مرة أخرى لاحقاً' }, 500);
   }
 });
