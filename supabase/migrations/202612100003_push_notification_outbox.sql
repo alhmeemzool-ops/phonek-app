@@ -119,7 +119,7 @@ security definer
 set search_path = ''
 as $$
 declare
-  v_updated boolean := false;
+  v_rows integer := 0;
 begin
   update private.push_notification_outbox
   set status = 'sent',
@@ -128,8 +128,8 @@ begin
       last_error_code = null
   where id = p_job_id
     and status = 'processing';
-  get diagnostics v_updated = row_count;
-  return v_updated;
+  get diagnostics v_rows = row_count;
+  return v_rows > 0;
 end;
 $$;
 
