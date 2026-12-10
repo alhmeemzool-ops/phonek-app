@@ -15,14 +15,38 @@ const json = (
   headers: { ...headers, 'Content-Type': 'application/json' },
 });
 
-const normalizePhone = (value: string) => {
+const normalizePhone = (value: string): string | null => {
   const digits = value
     .replace(/[٠-٩]/g, (digit) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(digit)))
     .replace(/[۰-۹]/g, (digit) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(digit)))
     .replace(/[^0-9]/g, '');
-  if (digits.length < 8 || digits.length > 15) throw new Error('رقم الهاتف غير صالح');
+  if (digits.length < 8 || digits.length > 15) return null;
   return `+${digits}`;
 };
+
+async function readBoundedBody(req: Request, maxBytes: number): Promise<string | null> {
+  const reader = req.body?.getReader();
+  if (!reader) return '';
+  const chunks: Uint8Array[] = [];
+  let totalBytes = 0;
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    totalBytes += value.byteLength;
+    if (totalBytes > maxBytes) {
+      await reader.cancel();
+      return null;
+    }
+    chunks.push(value);
+  }
+  const body = new Uint8Array(totalBytes);
+  let offset = 0;
+  for (const chunk of chunks) {
+    body.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return new TextDecoder().decode(body);
+}
 
 const normalizeOtp = (value: string) => value
   .replace(/[٠-٩]/g, (digit) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(digit)))
@@ -129,8 +153,12 @@ Deno.serve(async (req) => {
       return reply({ error: 'نوع الطلب غير مدعوم' }, 415);
     }
 
-    const rawBody = await req.text();
-    if (new TextEncoder().encode(rawBody).byteLength > 4096) {
+    const declaredLength = Number(req.headers.get('content-length') ?? '0');
+    if (Number.isFinite(declaredLength) && declaredLength > 4096) {
+      return reply({ error: 'حجم الطلب أكبر من المسموح' }, 413);
+    }
+    const rawBody = await readBoundedBody(req, 4096);
+    if (rawBody === null) {
       return reply({ error: 'حجم الطلب أكبر من المسموح' }, 413);
     }
 
@@ -154,6 +182,7 @@ Deno.serve(async (req) => {
     }
 
     const phoneE164 = normalizePhone(payload.phone);
+    if (!phoneE164) return reply({ error: 'رقم الهاتف غير صالح' }, 400);
     let codeValue: string | null = null;
     if (action === 'verify') {
       if (typeof payload.code !== 'string' || payload.code.length > 12) {
