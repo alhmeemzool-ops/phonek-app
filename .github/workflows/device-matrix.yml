@@ -38,7 +38,33 @@ jobs:
       - name: Run all Flutter tests
         run: flutter test --no-pub
 
+  build-debug-apk:
+    name: Build one debug APK for the emulator matrix
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.2'
+          cache: true
+      - name: Install Flutter dependencies
+        run: flutter pub get
+      - name: Build debug APK once
+        run: flutter build apk --debug --target-platform android-arm,android-arm64 --no-pub
+      - name: Upload shared debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: phonek-debug-apk
+          path: build/app/outputs/flutter-apk/app-debug.apk
+          retention-days: 1
+
   emulator-smoke:
+    needs: build-debug-apk
     name: Android emulator smoke (${{ matrix.device }})
     runs-on: ubuntu-latest
     strategy:
@@ -55,19 +81,11 @@ jobs:
             api: 35
             profile: pixel
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - name: Download shared debug APK
+        uses: actions/download-artifact@v4
         with:
-          distribution: temurin
-          java-version: '17'
-      - uses: subosito/flutter-action@v2
-        with:
-          flutter-version: '3.47.2'
-          cache: true
-      - name: Install Flutter dependencies
-        run: flutter pub get
-      - name: Build debug APK for emulator smoke
-        run: flutter build apk --debug --target-platform android-arm,android-arm64 --no-pub
+          name: phonek-debug-apk
+          path: build/app/outputs/flutter-apk
       - name: Run Android emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:
