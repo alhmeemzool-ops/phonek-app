@@ -15,7 +15,7 @@ description: "How each requested reference is applied to PhoneK."
 | .env protection | Ignore local environment files and scan full Git history with Gitleaks | Clean scan or documented rotation/false-positive resolution |
 | Rate limiting | Atomic server-side quotas per account, trusted IP and resource; OTP send/verify quotas and resend cooldown are implemented in the OTP Edge Function and Postgres | Parallel request tests, retry-after behavior and spoofed-header tests |
 | Validation | OTP endpoint now enforces JSON content type, a 4 KiB body limit, typed fields, phone normalization and six-digit code validation; broader endpoints remain to be audited | Negative tests for malformed, oversized, unauthorized and invalid-state requests |
-| RLS | Row-level policies for every exposed table and private storage object | Owner succeeds; unrelated account fails; admin-only actions fail for ordinary users |
+| RLS | Row-level policies for every exposed table and private storage object, plus a full-schema SQL audit | Owner succeeds; unrelated account fails; admin-only actions fail for ordinary users; security audit diagnostics are reviewed |
 | API keys | Public client key only in Flutter; privileged keys stored as Supabase/GitHub secrets | Secret scan, key inventory, rotation test and no privileged key in APK/web bundle |
 
 ## Important scope distinction
