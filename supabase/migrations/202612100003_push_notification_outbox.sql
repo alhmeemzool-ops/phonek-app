@@ -203,3 +203,139 @@ $$;
 
 revoke all on function public.purge_push_notification_jobs(integer) from public, anon, authenticated;
 grant execute on function public.purge_push_notification_jobs(integer) to service_role;
+
+
+-- 14: Persistent FCM circuit breaker shared across Edge Function isolates.
+create table if not exists private.provider_circuit_breakers (
+  provider text primary key check (provider in ('fcm')),
+  state text not null default 'closed'
+    check (state in ('closed', 'open', 'half_open')),
+  failure_count integer not null default 0 check (failure_count >= 0),
+  opened_until timestamptz,
+  probe_locked_until timestamptz,
+  last_error_code text,
+  updated_at timestamptz not null default now()
+);
+
+revoke all on table private.provider_circuit_breakers from public, anon, authenticated;
+
+create or replace function public.try_acquire_provider_circuit(p_provider text)
+returns boolean
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_state text;
+  v_opened_until timestamptz;
+  v_probe_locked_until timestamptz;
+  v_now timestamptz := clock_timestamp();
+begin
+  if p_provider <> 'fcm' then
+    raise exception 'Unsupported provider';
+  end if;
+
+  insert into private.provider_circuit_breakers(provider)
+  values (p_provider)
+  on conflict (provider) do nothing;
+
+  select state, opened_until, probe_locked_until
+    into v_state, v_opened_until, v_probe_locked_until
+  from private.provider_circuit_breakers
+  where provider = p_provider
+  for update;
+
+  if v_state = 'closed' then
+    return true;
+  end if;
+
+  if v_state = 'open' and v_opened_until <= v_now then
+    update private.provider_circuit_breakers
+    set state = 'half_open',
+        probe_locked_until = v_now + interval '30 seconds',
+        updated_at = v_now
+    where provider = p_provider;
+    return true;
+  end if;
+
+  if v_state = 'half_open' and v_probe_locked_until <= v_now then
+    update private.provider_circuit_breakers
+    set probe_locked_until = v_now + interval '30 seconds',
+        updated_at = v_now
+    where provider = p_provider;
+    return true;
+  end if;
+
+  return false;
+end;
+$$;
+
+create or replace function public.record_provider_circuit_result(
+  p_provider text,
+  p_success boolean,
+  p_error_code text default null
+)
+returns text
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_state text;
+  v_failures integer;
+  v_now timestamptz := clock_timestamp();
+begin
+  if p_provider <> 'fcm' then
+    raise exception 'Unsupported provider';
+  end if;
+
+  insert into private.provider_circuit_breakers(provider)
+  values (p_provider)
+  on conflict (provider) do nothing;
+
+  select state, failure_count
+    into v_state, v_failures
+  from private.provider_circuit_breakers
+  where provider = p_provider
+  for update;
+
+  if coalesce(p_success, false) then
+    update private.provider_circuit_breakers
+    set state = 'closed',
+        failure_count = 0,
+        opened_until = null,
+        probe_locked_until = null,
+        last_error_code = null,
+        updated_at = v_now
+    where provider = p_provider;
+    return 'closed';
+  end if;
+
+  if v_state = 'half_open' or v_failures + 1 >= 5 then
+    update private.provider_circuit_breakers
+    set state = 'open',
+        failure_count = 0,
+        opened_until = v_now + interval '2 minutes',
+        probe_locked_until = null,
+        last_error_code = left(coalesce(nullif(p_error_code, ''), 'provider_failure'), 80),
+        updated_at = v_now
+    where provider = p_provider;
+    return 'open';
+  end if;
+
+  update private.provider_circuit_breakers
+  set failure_count = v_failures + 1,
+      last_error_code = left(coalesce(nullif(p_error_code, ''), 'provider_failure'), 80),
+      updated_at = v_now
+  where provider = p_provider;
+  return 'closed';
+end;
+$$;
+
+revoke all on function public.try_acquire_provider_circuit(text) from public, anon, authenticated;
+revoke all on function public.record_provider_circuit_result(text, boolean, text) from public, anon, authenticated;
+grant execute on function public.try_acquire_provider_circuit(text) to service_role;
+grant execute on function public.record_provider_circuit_result(text, boolean, text) to service_role;
+
+comment on table private.provider_circuit_breakers is
+  'Persistent provider circuit state shared across Edge Function isolates; service-role only.';
