@@ -40,7 +40,7 @@ begin
           when current_limit.window_started_at <=
                v_now - pg_catalog.make_interval(secs => p_window_seconds)
           then 1
-          else pg_catalog.least(current_limit.request_count + 1, p_max_requests + 1)
+          else case when current_limit.request_count < p_max_requests + 1 then current_limit.request_count + 1 else p_max_requests + 1 end
         end
   returning request_count into v_count;
 
