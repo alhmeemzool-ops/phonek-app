@@ -14,7 +14,7 @@ description: "Flutter CI, Playwright browser smoke tests, Vercel previews and sa
 5. Device: Android emulator smoke tests cover API 30, 34 and 35. These are launch smoke tests, not a substitute for real-device workflows.
 6. Live staging: two-account RLS tests, notification delivery, OTP quotas and storage access must be run against a staging Supabase project before production.
 
-Playwright MCP is an agent-operated browser tool for exploring and testing a running app. It is not a runtime dependency and must never be embedded in the PhoneK APK. The committed Playwright Test suite provides repeatable CI checks; MCP can be used interactively to discover additional user journeys and then convert them into tests.
+Playwright MCP is configured for local development in .mcp.json and restricted to localhost hosts. It is an agent-operated browser tool for exploring and testing a running app, not a runtime dependency, and must never be embedded in the PhoneK APK. The committed Playwright Test suite provides repeatable CI checks; MCP can be used interactively to discover additional user journeys and then convert them into tests.
 
 ## Vercel
 
