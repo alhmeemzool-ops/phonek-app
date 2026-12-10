@@ -1,0 +1,38 @@
+---
+title: "Testing and deployment"
+description: "Flutter CI, Playwright browser smoke tests, Vercel previews and safe releases."
+---
+
+# Testing and deployment
+
+## Test layers
+
+1. Flutter: flutter analyze and flutter test for static checks and unit/widget behavior.
+2. Database: PostgreSQL fixture tests for migrations, permissions, queue lifecycle, retries and rate limits.
+3. Edge Functions: Deno type checks plus behavior tests for JWT, ownership, validation and provider failures.
+4. Browser: Playwright tests build the Flutter web target and check startup, uncaught browser exceptions and a narrow mobile viewport.
+5. Device: Android emulator smoke tests cover API 30, 34 and 35. These are launch smoke tests, not a substitute for real-device workflows.
+6. Live staging: two-account RLS tests, notification delivery, OTP quotas and storage access must be run against a staging Supabase project before production.
+
+Playwright MCP is an agent-operated browser tool for exploring and testing a running app. It is not a runtime dependency and must never be embedded in the PhoneK APK. The committed Playwright Test suite provides repeatable CI checks; MCP can be used interactively to discover additional user journeys and then convert them into tests.
+
+## Vercel
+
+Vercel deploys the Flutter web build only. It does not build the Android APK and does not replace Supabase. GitHub Actions creates preview deployments for pull requests and production deployments from main only when all three GitHub Actions secrets are configured:
+
+- VERCEL_TOKEN
+- VERCEL_ORG_ID
+- VERCEL_PROJECT_ID
+
+Without these credentials the workflow skips deployment safely. Existing Netlify/GitHub Pages workflows are retained until the Vercel target is configured and verified.
+
+## Supabase deployment gate
+
+The linked project has previously reported INACTIVE. Do not apply migrations or deploy functions until the project is active, its migration history is inspected and a staging/backup plan exists. Apply the queue migrations and deploy the dispatcher/worker in the documented order; install scheduled jobs only after both functions are live.
+
+## Android release safety
+
+- Keep com.phonek.phonek_app, the existing signing configuration and upload keystore unchanged.
+- Keep Quick APK and Full Release separate.
+- Do not edit update.json, reuse release tags or publish a non-increasing version code as part of security work.
+- Run the existing updater tests and verify APK signature/version metadata before release.
