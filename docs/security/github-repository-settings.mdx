@@ -1,0 +1,26 @@
+---
+title: "GitHub repository security settings"
+description: "Owner-side settings for dependency alerts, secret scanning and push protection."
+---
+
+# GitHub repository security settings
+
+The repository contains Gitleaks full-history scanning, CodeQL for Supabase TypeScript, Trivy dependency/configuration scanning and Dependabot update configuration. GitHub-native controls are additional protection and must be enabled in repository settings.
+
+## Owner action required
+
+Open the PhoneK repository on GitHub:
+
+1. Settings → Code security and analysis.
+2. Enable Dependency graph.
+3. Enable Dependabot alerts and Dependabot security updates.
+4. Enable Secret scanning.
+5. Enable Push protection for secrets, if available for this repository.
+6. Review custom patterns for PhoneK-specific provider tokens if the feature is available.
+7. Settings → Branches → protect main and require the security, Flutter, database and browser checks before merge.
+
+The Dependency Review action was not retained as a required check because GitHub reported that dependency review is unsupported while the repository Dependency Graph is disabled. Trivy and Dependabot are active in the meantime. After enabling Dependency Graph, Dependency Review can be reintroduced.
+
+## Do not confuse scan success with secret rotation
+
+A clean Gitleaks scan means no supported secret pattern was detected in the scanned history. It does not prove that every credential is safe. Rotate any key known to have been exposed, and verify that the old credential is rejected.
