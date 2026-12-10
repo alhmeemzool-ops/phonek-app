@@ -28,6 +28,28 @@ begin
   if to_regclass('private.api_rate_limits') is null then
     raise exception 'Missing private.api_rate_limits table';
   end if;
+  if to_regclass('private.push_notification_outbox') is null then
+    raise exception 'Missing private.push_notification_outbox table';
+  end if;
+  if to_regclass('private.push_outbox_ready_idx') is null then
+    raise exception 'Missing push_outbox_ready_idx';
+  end if;
+  if to_regclass('private.push_outbox_expired_lease_idx') is null then
+    raise exception 'Missing push_outbox_expired_lease_idx';
+  end if;
+  if not exists (
+    select 1 from pg_trigger
+    where tgname = 'trg_enqueue_chat_push_notification'
+      and not tgisinternal
+  ) then
+    raise exception 'Missing chat push outbox trigger';
+  end if;
+  if has_function_privilege('authenticated', 'public.claim_push_notification_jobs(integer)', 'EXECUTE') then
+    raise exception 'Authenticated role must not claim push jobs';
+  end if;
+  if not has_function_privilege('service_role', 'public.claim_push_notification_jobs(integer)', 'EXECUTE') then
+    raise exception 'Service role must be able to claim push jobs';
+  end if;
 
   if has_function_privilege('anon', 'public.get_seller_contact(uuid)', 'EXECUTE') then
     raise exception 'Anonymous role must not execute get_seller_contact';
