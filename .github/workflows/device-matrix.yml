@@ -145,8 +145,8 @@ jobs:
         env:
           DATABASE_URL: postgres://postgres:postgres@localhost:5432/phonek_test
         run: |
-          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/202612100002_scalability_foundation.sql
-          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/202612100003_push_notification_outbox.sql
+          psql "$DATABASE_URL" -1 -v ON_ERROR_STOP=1 -f supabase/migrations/202612100002_scalability_foundation.sql
+          psql "$DATABASE_URL" -1 -v ON_ERROR_STOP=1 -f supabase/migrations/202612100003_push_notification_outbox.sql
 
       - name: Run schema and permission smoke assertions
         env:
