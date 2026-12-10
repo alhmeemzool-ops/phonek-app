@@ -11,7 +11,7 @@
     "groups": [
       { "group": "Start here", "pages": ["docs/index"] },
       { "group": "Architecture", "pages": ["docs/architecture/scalability-15-techniques"] },
-      { "group": "Security", "pages": ["docs/security/security-baseline", "docs/security/source-image-controls", "docs/security/rls-audit-runbook", "docs/security/api-key-inventory-template"] },
+      { "group": "Security", "pages": ["docs/security/security-baseline", "docs/security/source-image-controls", "docs/security/rls-audit-runbook", "docs/security/api-key-inventory-template", "docs/security/github-repository-settings"] },
       { "group": "Engineering workflow", "pages": ["docs/development/spec-driven-workflow", "docs/development/testing-and-deployment"] }
     ]
   }
