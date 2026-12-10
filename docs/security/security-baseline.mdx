@@ -13,6 +13,7 @@ description: "Secrets, API keys, validation, rate limits and Supabase row-level 
 - Never put SUPABASE_SERVICE_ROLE_KEY, Supabase secret keys, Firebase service-account private keys, WhatsApp access tokens, signing passwords or private keystores in Flutter assets, Dart source, public build variables or Git.
 - The Supabase publishable key may be present in a client app; it is not an authorization boundary. RLS and server-side authorization remain mandatory.
 - Configure PHONEK_ALLOWED_ORIGINS as a comma-separated allowlist of exact HTTPS web origins for the OTP Edge Function. Native app calls without an Origin header remain supported. Browser origins are denied when absent from the allowlist.
+- Configure PHONEK_ALLOWED_ORIGINS as a comma-separated allowlist of exact HTTPS web origins for the OTP Edge Function. Native app calls without an Origin header remain supported. Browser origins are denied when absent from the allowlist.
 
 ## 2. API keys
 
