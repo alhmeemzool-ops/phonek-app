@@ -81,7 +81,7 @@ begin
 
   if v_hits is null then
     raise exception 'RATE_LIMITED: too many seller contact lookups'
-      using errcode = 'P0001';
+      using errcode = 'PT429';
   end if;
 
   select jsonb_build_object('phone', p.phone, 'whatsapp', p.whatsapp)
