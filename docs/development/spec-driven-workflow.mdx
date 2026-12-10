@@ -1,0 +1,29 @@
+---
+title: "Spec-driven development"
+description: "PhoneK workflow using GitHub Spec Kit artifacts and acceptance tests."
+---
+
+# Spec-driven development
+
+PhoneK keeps its engineering constitution and reusable specification templates in the repository under .specify/.
+
+The workspace includes:
+- A project constitution covering product invariants, security principles, compatibility and release rules.
+- Feature specification, plan and task templates.
+- A completed design record for the OTP hardening work, including trust boundaries, acceptance tests and rollout gates.
+
+## Official CLI
+
+Install the official GitHub Spec Kit CLI on a developer workstation with:
+
+    uv tool install specify-cli
+
+Then read the CLI help and the official existing-project guide before initialization. Do not overwrite PhoneK's existing .specify files; review any generated changes first.
+
+Official resources:
+- https://github.com/github/spec-kit
+- https://github.github.io/spec-kit/how-to/existing-projects.html
+
+## Required PhoneK practice
+
+Do not start a broad feature or security change from an unstructured code prompt. First capture the current repository facts, user story, trust boundaries, data/API contract, security requirements, acceptance tests and rollback plan. The task checklist must distinguish code authored, CI passed, staging verified and production deployed.
