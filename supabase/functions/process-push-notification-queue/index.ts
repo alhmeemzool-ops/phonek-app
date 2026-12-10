@@ -138,6 +138,28 @@ Deno.serve(async (req) => {
   if (!supabaseUrl) return json({ success: false, error: "server_configuration_error" }, 500);
   const admin = createClient(supabaseUrl, serviceRoleKey);
 
+  // Persistent circuit state is stored in Postgres, not isolate memory, so
+  // concurrent Edge Function instances share the same open/half-open decision.
+  const { data: circuitAllowed, error: circuitError } = await admin.rpc(
+    "try_acquire_provider_circuit",
+    { p_provider: "fcm" },
+  );
+  if (circuitError) {
+    console.error(JSON.stringify({
+      event: "phonek_push_circuit_check_failed",
+      request_id: requestId,
+      code: circuitError.code ?? "unknown",
+    }));
+    return json({ success: false, error: "circuit_check_failed", request_id: requestId }, 503);
+  }
+  if (circuitAllowed !== true) {
+    console.warn(JSON.stringify({
+      event: "phonek_push_circuit_open",
+      request_id: requestId,
+    }));
+    return json({ success: false, error: "provider_circuit_open", request_id: requestId }, 503);
+  }
+
   const { data: claimed, error: claimError } = await admin.rpc(
     "claim_push_notification_jobs",
     { p_limit: 10 },
@@ -160,6 +182,11 @@ Deno.serve(async (req) => {
   try {
     credentials = await getFirebaseAccessToken();
   } catch (_) {
+    await admin.rpc("record_provider_circuit_result", {
+      p_provider: "fcm",
+      p_success: false,
+      p_error_code: "provider_auth_unavailable",
+    });
     await Promise.all(jobs.map((job) =>
       admin.rpc("fail_push_notification_job", {
         p_job_id: job.id,
@@ -215,6 +242,8 @@ Deno.serve(async (req) => {
   let failed = 0;
   let deferred = 0;
   let invalidTokens = 0;
+  let retryableFailures = 0;
+  let fcmRequests = 0;
 
   // Per-device jobs make retries idempotent at the device level: a successful
   // device is marked sent and is not resent when another device fails.
@@ -241,6 +270,7 @@ Deno.serve(async (req) => {
         ? `أرسل لك عرضاً بقيمة ${offerAmount} جنيه`
         : String(message.text ?? "").trim() || "أرسل لك رسالة جديدة";
 
+      fcmRequests++;
       const result = await sendToFcm(
         credentials.projectId,
         credentials.accessToken,
@@ -276,6 +306,8 @@ Deno.serve(async (req) => {
         return;
       }
 
+      if (result.retryable) retryableFailures++;
+
       if (result.invalidToken) {
         await admin.from("push_tokens")
           .update({ enabled: false })
@@ -296,6 +328,22 @@ Deno.serve(async (req) => {
     }));
   }
 
+  if (retryableFailures > 0) {
+    await admin.rpc("record_provider_circuit_result", {
+      p_provider: "fcm",
+      p_success: false,
+      p_error_code: "fcm_transient_failure",
+    });
+  } else if (fcmRequests > 0) {
+    // A non-retryable 4xx still proves the provider is reachable; invalid
+    // registration tokens are device failures, not a provider outage.
+    await admin.rpc("record_provider_circuit_result", {
+      p_provider: "fcm",
+      p_success: true,
+      p_error_code: null,
+    });
+  }
+
   const elapsedMs = Date.now() - startedAt;
   console.log(JSON.stringify({
     event: "phonek_push_queue_batch_completed",
@@ -305,6 +353,7 @@ Deno.serve(async (req) => {
     failed,
     deferred,
     invalid_tokens: invalidTokens,
+    retryable_failures: retryableFailures,
     elapsed_ms: elapsedMs,
   }));
 
@@ -315,6 +364,7 @@ Deno.serve(async (req) => {
     failed,
     deferred,
     invalid_tokens: invalidTokens,
+    retryable_failures: retryableFailures,
     request_id: requestId,
   });
 });
