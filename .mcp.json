@@ -6,8 +6,7 @@
         "--yes",
         "@playwright/mcp@0.0.86",
         "--allowed-hosts",
-        "localhost",
-        "127.0.0.1"
+        "localhost,127.0.0.1"
       ]
     }
   }
