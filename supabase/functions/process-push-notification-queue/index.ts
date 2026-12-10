@@ -140,7 +140,7 @@ Deno.serve(async (req) => {
 
   const { data: claimed, error: claimError } = await admin.rpc(
     "claim_push_notification_jobs",
-    { p_limit: 25 },
+    { p_limit: 10 },
   );
   if (claimError) {
     console.error(JSON.stringify({
@@ -263,10 +263,10 @@ Deno.serve(async (req) => {
       );
 
       if (result.ok) {
-        const { error } = await admin.rpc("complete_push_notification_job", {
+        const { data: completed, error } = await admin.rpc("complete_push_notification_job", {
           p_job_id: job.id,
         });
-        if (error) {
+        if (error || completed !== true) {
           // The lease will expire and the job will be retried. The unique
           // per-device job key prevents a second outbox row being created.
           deferred++;
