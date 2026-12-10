@@ -177,3 +177,29 @@ grant execute on function public.fail_push_notification_job(uuid, text, boolean)
 
 comment on table private.push_notification_outbox is
   'Durable per-device FCM jobs. Only service-role worker RPCs can claim or update jobs.';
+
+
+create index if not exists push_outbox_terminal_retention_idx
+  on private.push_notification_outbox (created_at)
+  where status in ('sent', 'failed');
+
+create or replace function public.purge_push_notification_jobs(p_retention_days integer default 30)
+returns bigint
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_deleted bigint := 0;
+  v_days integer := greatest(7, least(coalesce(p_retention_days, 30), 180));
+begin
+  delete from private.push_notification_outbox
+  where status in ('sent', 'failed')
+    and created_at < clock_timestamp() - make_interval(days => v_days);
+  get diagnostics v_deleted = row_count;
+  return v_deleted;
+end;
+$$;
+
+revoke all on function public.purge_push_notification_jobs(integer) from public, anon, authenticated;
+grant execute on function public.purge_push_notification_jobs(integer) to service_role;
