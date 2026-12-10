@@ -5,7 +5,7 @@
 1. A database trigger runs after each new `chat_messages` row.
 2. It creates one private outbox job for every currently enabled FCM device belonging to the other chat participant.
 3. The app-facing `send-push-notification` Edge Function still validates the JWT, thread membership, and message sender. It now acknowledges the durable outbox job instead of sending to FCM inline.
-4. `process-push-notification-queue` claims up to 25 jobs using `FOR UPDATE SKIP LOCKED`, processes at most five FCM sends concurrently, and records success or retry state.
+4. `process-push-notification-queue` claims up to 10 jobs using `FOR UPDATE SKIP LOCKED`, processes at most five FCM sends concurrently, and records success or retry state.
 5. Retryable failures are retried with exponential backoff; jobs stop after five attempts. Non-retryable/invalid-device jobs become `failed` and can be inspected as dead letters.
 
 Jobs are per device, so a device that has already succeeded is not re-queued merely because another device failed. Delivery is **at least once**, not mathematically exactly once: if FCM accepts a message but the worker loses its database acknowledgement, a retry can still duplicate that device notification.
@@ -74,7 +74,7 @@ select cron.schedule(
       )
     ),
     body := jsonb_build_object('source', 'cron'),
-    timeout_milliseconds := 15000
+    timeout_milliseconds := 90000
   );
   $job$
 );
