@@ -24,7 +24,7 @@ Vercel deploys the Flutter web build only. It does not build the Android APK and
 - VERCEL_ORG_ID
 - VERCEL_PROJECT_ID
 
-Without these credentials the workflow skips deployment safely. Existing Netlify/GitHub Pages workflows are retained until the Vercel target is configured and verified.
+Without these credentials the workflow skips deployment safely. Existing Netlify/GitHub Pages workflows are retained until the Vercel target is configured and verified. For browser-based OTP, configure PHONEK_ALLOWED_ORIGINS in Supabase with the exact production and preview origins that should be permitted.
 
 ## Supabase deployment gate
 
