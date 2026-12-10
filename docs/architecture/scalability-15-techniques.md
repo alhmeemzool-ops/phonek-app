@@ -35,7 +35,7 @@
 | 08 Sharding | Not implemented; no workload evidence justifies it yet. |
 | 09 Consistent hashing | Not implemented; no custom distributed cache/shard router exists. |
 | 10 Eventual consistency | Not formally implemented; consistency contracts and reconciliation tests remain pending. |
-| 11 Message queues | **Code authored:** per-device Postgres outbox, insert trigger, SKIP LOCKED claim RPC, bounded Edge worker, exponential retry, and failed/dead-letter state. Not deployed or scheduled. See `push-queue-runbook.md`. |
+| 11 Message queues | **Code authored:** per-device Postgres outbox, insert trigger, SKIP LOCKED claim RPC, bounded Edge worker, exponential retry, failed/dead-letter state, and bounded 30-day terminal-job retention. Not deployed or scheduled. See `push-queue-runbook.md`. |
 | 12 Idempotency | **Partial:** unique `(message_id, push_token_id)` prevents duplicate outbox jobs and sent device jobs are not re-claimed. Delivery remains at-least-once if FCM succeeds but DB acknowledgement is lost; request-level idempotency for other critical mutations is still pending. |
 | 13 Microservices | Deliberately remains a modular monolith; no extraction justified. |
 | 14 Circuit breakers | Partial resilience only: FCM/OAuth calls have bounded timeouts and retry transient failures up to three attempts. A cross-invocation circuit breaker and outage-state tests are not implemented. |
