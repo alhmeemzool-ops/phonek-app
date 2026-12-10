@@ -1,4 +1,4 @@
--- Run after 202612100002_scalability_foundation.sql in staging.
+-- Run after 202612100002_scalability_foundation.sql and 202612100003_push_notification_outbox.sql in staging.
 -- Read-only assertions: this file does not create, update, or delete application data.
 do $$
 declare
