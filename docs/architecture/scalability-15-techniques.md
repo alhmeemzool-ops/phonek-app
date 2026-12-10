@@ -48,7 +48,7 @@ File: `supabase/migrations/202612100002_scalability_foundation.sql`
 - Adds composite/partial indexes matching query shapes verified in `lib/data/app_state.dart`, `lib/screens/admin_operations_monitor_screen.dart`, and the push function.
 - Replaces `public.get_seller_contact(uuid)` with the same authenticated-only result shape plus an atomic per-account limit of 30 lookups per hour. The counter is global per account, rather than per seller, to make bulk scraping harder.
 - Hardens `send-push-notification`: validates the caller and acknowledges the durable outbox instead of sending synchronously.
-- Adds `process-push-notification-queue`: per-device worker, max-five concurrent sends, bounded provider timeouts/retries, invalid-token deactivation, retry backoff, and structured logs without token/message-body logging.
+- Adds `process-push-notification-queue`: per-device worker, max-five concurrent sends, batches capped at ten jobs per scheduled invocation, bounded provider timeouts/retries, invalid-token deactivation, retry backoff, and structured logs without token/message-body logging.
 - Adds `202612100003_push_notification_outbox.sql`: atomic enqueue trigger, unique per-message/per-device job key, SKIP LOCKED claims, service-role-only worker RPCs, retry limit and terminal failed state.
 - Adds `docs/architecture/push-queue-runbook.md` with Vault/pg_cron schedule, staging deployment order and queue monitoring queries. The schedule is not installed.
 - Public listing/accessory image uploads use immutable timestamped paths and a one-year `cacheControl` value; private chat voice media is unchanged.
