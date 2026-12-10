@@ -85,6 +85,32 @@ begin
     raise exception 'Expected fifth retryable failure to become terminal; got %', v_state;
   end if;
 
+  -- Persistent FCM circuit opens after five provider failures, allows one
+  -- half-open probe after cooldown, and closes again after a successful probe.
+  if not public.try_acquire_provider_circuit('fcm') then
+    raise exception 'New FCM circuit should start closed';
+  end if;
+  for i in 1..5 loop
+    perform public.record_provider_circuit_result('fcm', false, 'test_provider_failure');
+  end loop;
+
+  if public.try_acquire_provider_circuit('fcm') then
+    raise exception 'FCM circuit should open after five failures';
+  end if;
+
+  update private.provider_circuit_breakers
+  set opened_until = clock_timestamp() - interval '1 second'
+  where provider = 'fcm';
+
+  if not public.try_acquire_provider_circuit('fcm') then
+    raise exception 'FCM circuit should allow a half-open probe after cooldown';
+  end if;
+
+  perform public.record_provider_circuit_result('fcm', true, null);
+  if not public.try_acquire_provider_circuit('fcm') then
+    raise exception 'Successful half-open probe should close the FCM circuit';
+  end if;
+
   -- Seller-contact RPC returns the existing payload and enforces an atomic
   -- per-account 30-lookups/hour limit with the PostgREST PT429 SQLSTATE.
   perform set_config('request.jwt.claim.sub', v_buyer::text, true);
