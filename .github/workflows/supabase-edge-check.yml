@@ -32,3 +32,6 @@ jobs:
 
       - name: Type-check OTP function
         run: deno check supabase/functions/phone-otp/index.ts
+
+      - name: Type-check push queue worker
+        run: deno check supabase/functions/process-push-notification-queue/index.ts
