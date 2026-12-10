@@ -38,7 +38,7 @@
 | 11 Message queues | **Code authored:** per-device Postgres outbox, insert trigger, SKIP LOCKED claim RPC, bounded Edge worker, exponential retry, failed/dead-letter state, and bounded 30-day terminal-job retention. Not deployed or scheduled. See `push-queue-runbook.md`. |
 | 12 Idempotency | **Partial:** unique `(message_id, push_token_id)` prevents duplicate outbox jobs and sent device jobs are not re-claimed. Delivery remains at-least-once if FCM succeeds but DB acknowledgement is lost; request-level idempotency for other critical mutations is still pending. |
 | 13 Microservices | Deliberately remains a modular monolith; no extraction justified. |
-| 14 Circuit breakers | Partial resilience only: FCM/OAuth calls have bounded timeouts and retry transient failures up to three attempts. A cross-invocation circuit breaker and outage-state tests are not implemented. |
+| 14 Circuit breakers | **Code authored:** persistent FCM closed/open/half-open state in Postgres, five-failure trip threshold, two-minute cooldown, single leased half-open probe, and worker-side gate. Requires deployment and outage testing. |
 | 15 Observability | Push delivery now emits structured, redacted completion/failure logs with request ID and latency. Dashboards, traces, alerts, and end-to-end redaction checks remain pending. |
 
 ### Phase-1 SQL change authored
@@ -48,6 +48,7 @@ File: `supabase/migrations/202612100002_scalability_foundation.sql`
 - Adds composite/partial indexes matching query shapes verified in `lib/data/app_state.dart`, `lib/screens/admin_operations_monitor_screen.dart`, and the push function.
 - Replaces `public.get_seller_contact(uuid)` with the same authenticated-only result shape plus an atomic per-account limit of 30 lookups per hour. The counter is global per account, rather than per seller, to make bulk scraping harder.
 - Hardens `send-push-notification`: validates the caller and acknowledges the durable outbox instead of sending synchronously.
+- Adds a persistent FCM circuit breaker shared across Edge Function isolates; five transient provider failures open it for two minutes, then one half-open worker probe tests recovery.
 - Adds `process-push-notification-queue`: per-device worker, max-five concurrent sends, batches capped at ten jobs per scheduled invocation, bounded provider timeouts/retries, invalid-token deactivation, retry backoff, and structured logs without token/message-body logging.
 - Adds `202612100003_push_notification_outbox.sql`: atomic enqueue trigger, unique per-message/per-device job key, SKIP LOCKED claims, service-role-only worker RPCs, retry limit and terminal failed state.
 - Adds `docs/architecture/push-queue-runbook.md` with Vault/pg_cron schedule, staging deployment order and queue monitoring queries. The schedule is not installed.
