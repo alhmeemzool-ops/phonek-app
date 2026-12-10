@@ -178,7 +178,15 @@ grant select, insert, update on public.chat_messages to authenticated;
 
 alter table public.listings
   add column if not exists accepts_swap boolean not null default false,
-  add column if not exists price_on_call boolean not null default false;
+  add column if not exists price_on_call boolean not null default false,
+  add column if not exists old_price integer,
+  add column if not exists price_is_negotiable boolean not null default true,
+  add column if not exists has_box boolean not null default true,
+  add column if not exists has_charger boolean not null default true,
+  add column if not exists has_invoice boolean not null default false,
+  add column if not exists has_earphones boolean not null default false,
+  add column if not exists warranty text,
+  add column if not exists offer_discount_percent integer;
 alter table public.chat_threads
   add column if not exists listing_id uuid;
 alter table public.chat_messages

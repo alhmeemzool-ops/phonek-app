@@ -596,6 +596,12 @@ select public.assert_true(
    where id = 'a5000000-0000-0000-0000-000000000001'),
   'shop verification request moderation fields must be cleared on insert');
 select public.expect_sqlstate(
+  $sql$update public.shop_verification_requests
+        set user_id = '33333333-3333-3333-3333-333333333333'
+        where id = 'a5000000-0000-0000-0000-000000000001'$sql$,
+  '42501',
+  'shop verification request owner must not be changed');
+select public.expect_sqlstate(
   $sql$update public.shop_verification_requests set status = 'approved'
         where id = 'a5000000-0000-0000-0000-000000000001'$sql$,
   '42501',
