@@ -11,7 +11,7 @@
     "groups": [
       { "group": "Start here", "pages": ["docs/index"] },
       { "group": "Architecture", "pages": ["docs/architecture/scalability-15-techniques"] },
-      { "group": "Security", "pages": ["docs/security/security-baseline"] },
+      { "group": "Security", "pages": ["docs/security/security-baseline", "docs/security/source-image-controls"] },
       { "group": "Engineering workflow", "pages": ["docs/development/testing-and-deployment"] }
     ]
   }
