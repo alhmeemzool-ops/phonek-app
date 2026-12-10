@@ -35,8 +35,8 @@
 | 08 Sharding | Not implemented; no workload evidence justifies it yet. |
 | 09 Consistent hashing | Not implemented; no custom distributed cache/shard router exists. |
 | 10 Eventual consistency | Not formally implemented; consistency contracts and reconciliation tests remain pending. |
-| 11 Message queues | Not implemented; push delivery is still synchronous. Queue design and worker deployment remain pending. |
-| 12 Idempotency | Existing database uniqueness protects some entities, but request-level idempotency is not implemented end-to-end. |
+| 11 Message queues | **Code authored:** per-device Postgres outbox, insert trigger, SKIP LOCKED claim RPC, bounded Edge worker, exponential retry, and failed/dead-letter state. Not deployed or scheduled. See `push-queue-runbook.md`. |
+| 12 Idempotency | **Partial:** unique `(message_id, push_token_id)` prevents duplicate outbox jobs and sent device jobs are not re-claimed. Delivery remains at-least-once if FCM succeeds but DB acknowledgement is lost; request-level idempotency for other critical mutations is still pending. |
 | 13 Microservices | Deliberately remains a modular monolith; no extraction justified. |
 | 14 Circuit breakers | Partial resilience only: FCM/OAuth calls have bounded timeouts and retry transient failures up to three attempts. A cross-invocation circuit breaker and outage-state tests are not implemented. |
 | 15 Observability | Push delivery now emits structured, redacted completion/failure logs with request ID and latency. Dashboards, traces, alerts, and end-to-end redaction checks remain pending. |
@@ -47,7 +47,10 @@ File: `supabase/migrations/202612100002_scalability_foundation.sql`
 
 - Adds composite/partial indexes matching query shapes verified in `lib/data/app_state.dart`, `lib/screens/admin_operations_monitor_screen.dart`, and the push function.
 - Replaces `public.get_seller_contact(uuid)` with the same authenticated-only result shape plus an atomic per-account limit of 30 lookups per hour. The counter is global per account, rather than per seller, to make bulk scraping harder.
-- Hardens `send-push-notification`: five-token bounded concurrency, 8–10 second provider timeouts, bounded transient retries, invalid-token deactivation, and structured logs without token/message-body logging.
+- Hardens `send-push-notification`: validates the caller and acknowledges the durable outbox instead of sending synchronously.
+- Adds `process-push-notification-queue`: per-device worker, max-five concurrent sends, bounded provider timeouts/retries, invalid-token deactivation, retry backoff, and structured logs without token/message-body logging.
+- Adds `202612100003_push_notification_outbox.sql`: atomic enqueue trigger, unique per-message/per-device job key, SKIP LOCKED claims, service-role-only worker RPCs, retry limit and terminal failed state.
+- Adds `docs/architecture/push-queue-runbook.md` with Vault/pg_cron schedule, staging deployment order and queue monitoring queries. The schedule is not installed.
 - Adds only new objects/indexes and replaces one existing RPC; it does not rename historical migrations or touch Android release/signing/update files.
 - **Not applied:** the linked Supabase project is inactive. The migration still needs staging execution, query-plan review, concurrency testing, and Supabase security/performance advisor review before production.
 
@@ -92,4 +95,4 @@ File: `supabase/migrations/202612100002_scalability_foundation.sql`
 
 ## Explicitly not done yet
 
-No CDN, load balancer, read replica, sharding topology, distributed cache, queue worker, or production observability service has been provisioned. The phase-1 SQL migration is committed but unexecuted. All production changes remain blocked while the linked Supabase project is inactive; reactivation must be approved because it may restart billing.
+No CDN, load balancer, read replica, sharding topology, distributed cache, or production observability service has been provisioned. The two scalability migrations and push queue worker are committed but unexecuted/undeployed. The push worker cron schedule is not installed. All production changes remain blocked while the linked Supabase project is inactive; reactivation must be approved because it may restart billing.
