@@ -10,6 +10,8 @@ on:
       - 'integration_test/**'
       - 'pubspec.yaml'
       - 'pubspec.lock'
+      - 'supabase/migrations/**'
+      - 'supabase/tests/**'
       - '.github/workflows/device-matrix.yml'
 
 permissions:
@@ -107,3 +109,51 @@ jobs:
             phonek-logcat-${{ matrix.api }}.txt
           if-no-files-found: ignore
           retention-days: 14
+
+
+  scalability-sql-tests:
+    name: Scalability SQL migrations and behavior
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: phonek_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d phonek_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+
+      - name: Apply disposable Supabase schema fixture
+        env:
+          DATABASE_URL: postgres://postgres:postgres@localhost:5432/phonek_test
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/fixtures/scalability_schema.sql
+
+      - name: Apply scalability migrations
+        env:
+          DATABASE_URL: postgres://postgres:postgres@localhost:5432/phonek_test
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/202612100002_scalability_foundation.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/202612100003_push_notification_outbox.sql
+
+      - name: Run schema and permission smoke assertions
+        env:
+          DATABASE_URL: postgres://postgres:postgres@localhost:5432/phonek_test
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/scalability_foundation_smoke.sql
+
+      - name: Run rate-limit and push queue behavior tests
+        env:
+          DATABASE_URL: postgres://postgres:postgres@localhost:5432/phonek_test
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/scalability_foundation_behavior.sql
