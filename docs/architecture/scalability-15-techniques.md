@@ -26,8 +26,8 @@
 | # | Technique | Current implementation state |
 |---|---|---|
 | 01 Load balancing | Not provisioned; managed Supabase ingress/replica load balancer depends on active project and plan. |
-| 02 CDN | Not provisioned; public media cache policy and custom-domain/origin configuration remain pending. |
-| 03 Caching | Existing Flutter image caching and local recent-listing offline cache are present; shared TTL cache and invalidation are not implemented. |
+| 02 CDN | Public immutable listing/accessory image uploads now set a one-year cache-control lifetime; Supabase custom CDN domain/origin policy and cache-hit verification remain pending. |
+| 03 Caching | Existing Flutter image caching and local recent-listing offline cache are present; unique public image objects now receive long-lived cache headers. Shared API TTL caching and invalidation are not implemented. |
 | 04 Rate limiting | **SQL migration authored:** atomic per-account cap of 30 seller-contact lookups per hour. Not deployed or behavior-tested. OTP and other endpoint limits remain pending. |
 | 05 Horizontal scaling | Push function now caps concurrent FCM requests at five per batch; platform-level scaling and load testing remain pending. |
 | 06 Indexing | **SQL migration authored:** query-pattern indexes for active listings, seller listings, chat threads/messages, listing events, and enabled push tokens. Not deployed or query-plan-tested. |
@@ -51,6 +51,7 @@ File: `supabase/migrations/202612100002_scalability_foundation.sql`
 - Adds `process-push-notification-queue`: per-device worker, max-five concurrent sends, bounded provider timeouts/retries, invalid-token deactivation, retry backoff, and structured logs without token/message-body logging.
 - Adds `202612100003_push_notification_outbox.sql`: atomic enqueue trigger, unique per-message/per-device job key, SKIP LOCKED claims, service-role-only worker RPCs, retry limit and terminal failed state.
 - Adds `docs/architecture/push-queue-runbook.md` with Vault/pg_cron schedule, staging deployment order and queue monitoring queries. The schedule is not installed.
+- Public listing/accessory image uploads use immutable timestamped paths and a one-year `cacheControl` value; private chat voice media is unchanged.
 - Adds only new objects/indexes and replaces one existing RPC; it does not rename historical migrations or touch Android release/signing/update files.
 - **Not applied:** the linked Supabase project is inactive. The migration still needs staging execution, query-plan review, concurrency testing, and Supabase security/performance advisor review before production.
 
@@ -95,4 +96,4 @@ File: `supabase/migrations/202612100002_scalability_foundation.sql`
 
 ## Explicitly not done yet
 
-No CDN, load balancer, read replica, sharding topology, distributed cache, or production observability service has been provisioned. The two scalability migrations and push queue worker are committed but unexecuted/undeployed. The push worker cron schedule is not installed. All production changes remain blocked while the linked Supabase project is inactive; reactivation must be approved because it may restart billing.
+No CDN, load balancer, read replica, sharding topology, distributed cache, or production observability service has been provisioned. The two scalability migrations and push queue worker are committed but unexecuted/undeployed. The push worker cron schedule is not installed. Public-image cache headers are in app code but are not built/released yet. All production changes remain blocked while the linked Supabase project is inactive; reactivation must be approved because it may restart billing.
