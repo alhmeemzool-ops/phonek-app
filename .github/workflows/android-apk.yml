@@ -31,7 +31,7 @@ jobs:
 
       # Dependency cache: stable and independent from the rolling build cache.
       - name: Cache Gradle dependencies
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: |
             ~/.gradle/caches/modules-2
@@ -45,7 +45,7 @@ jobs:
       # Rolling build cache: every Quick run saves new Gradle task outputs,
       # while the next run restores the newest previous cache.
       - name: Cache Gradle build outputs
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: |
             ~/.gradle/caches/build-cache-1
@@ -61,7 +61,7 @@ jobs:
           cache: true
 
       - name: Cache Flutter/Dart packages
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: |
             ~/.pub-cache
