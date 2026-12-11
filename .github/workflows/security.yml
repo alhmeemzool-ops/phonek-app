@@ -3,6 +3,20 @@ name: PhoneK Security Gates
 on:
   pull_request:
     branches: [main]
+    # Skip the full security suite for documentation-only and unrelated changes.
+    paths:
+      - '.github/workflows/**'
+      - 'lib/**'
+      - 'android/**'
+      - 'ios/**'
+      - 'web/**'
+      - 'supabase/**'
+      - 'tool/**'
+      - 'pubspec.yaml'
+      - 'pubspec.lock'
+      - 'analysis_options.yaml'
+      - 'package.json'
+      - 'package-lock.json'
   push:
     branches:
       - main
