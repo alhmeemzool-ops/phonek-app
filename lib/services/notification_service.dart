@@ -68,6 +68,14 @@ class NotificationService {
     }
   }
 
+  static Future<void> forgetAccountSession(String userId) async {
+    try {
+      await _secureStorage.delete(key: '$_accountRefreshTokenPrefix$userId');
+    } catch (e) {
+      debugPrint('PhoneK account session delete failed: $e');
+    }
+  }
+
   static Future<bool> switchToAccount(String userId) async {
     final currentUserId = Supabase.instance.client.auth.currentUser?.id;
     if (currentUserId == userId) return true;
@@ -180,7 +188,9 @@ class NotificationService {
       if (token != null) await _saveToken(token);
       _messaging.onTokenRefresh.listen(_saveToken);
 
-      Supabase.instance.client.auth.onAuthStateChange.listen((_) async {
+      Supabase.instance.client.auth.onAuthStateChange.listen((state) async {
+        // A signed-out account must not keep a reusable refresh token on disk.
+        if (state.event == AuthChangeEvent.signedOut) return;
         await rememberCurrentAccountSession();
         final token = await _messaging.getToken();
         if (token != null) await _saveToken(token);
@@ -230,18 +240,30 @@ class NotificationService {
     if (user == null || token.isEmpty) return;
 
     try {
-      await Supabase.instance.client.from('push_tokens').upsert(
-        {
-          'user_id': user.id,
-          'token': token,
-          'platform': Platform.isAndroid ? 'android' : 'unknown',
-          'enabled': true,
-          'last_seen_at': DateTime.now().toUtc().toIso8601String(),
-        },
-        onConflict: 'user_id,token',
-      );
+      await Supabase.instance.client.rpc('claim_push_token', params: {
+        'p_token': token,
+        'p_platform': Platform.isAndroid
+            ? 'android'
+            : (Platform.isIOS ? 'ios' : 'web'),
+      });
     } catch (e) {
       debugPrint('PhoneK token save failed: $e');
+    }
+  }
+
+  static Future<void> releaseCurrentToken() async {
+    final user = Supabase.instance.client.auth.currentUser;
+    if (user == null) return;
+
+    try {
+      final token = await _messaging.getToken();
+      if (token == null || token.isEmpty) return;
+      await Supabase.instance.client.rpc(
+        'release_push_token',
+        params: {'p_token': token},
+      );
+    } catch (e) {
+      debugPrint('PhoneK token release failed: $e');
     }
   }
 
@@ -249,16 +271,12 @@ class NotificationService {
     final user = Supabase.instance.client.auth.currentUser;
     if (user == null) return;
 
-    final token = await _messaging.getToken();
-    if (token == null) return;
-
-    await Supabase.instance.client
-        .from('push_tokens')
-        .update({
-          'enabled': enabled,
-          'last_seen_at': DateTime.now().toUtc().toIso8601String(),
-        })
-        .eq('user_id', user.id)
-        .eq('token', token);
+    if (enabled) {
+      final token = await _messaging.getToken();
+      if (token == null || token.isEmpty) return;
+      await _saveToken(token);
+      return;
+    }
+    await releaseCurrentToken();
   }
 }
