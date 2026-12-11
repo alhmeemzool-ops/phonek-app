@@ -2,6 +2,18 @@ name: PhoneK Three-Device Test Matrix
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - 'architecture/**'
+    paths:
+      - 'lib/**'
+      - 'test/**'
+      - 'integration_test/**'
+      - 'pubspec.yaml'
+      - 'pubspec.lock'
+      - 'supabase/migrations/**'
+      - 'supabase/tests/**'
+      - '.github/workflows/device-matrix.yml'
   pull_request:
     branches: [ main ]
     paths:
