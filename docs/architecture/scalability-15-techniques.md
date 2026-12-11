@@ -28,13 +28,13 @@
 | 01 Load balancing | Not provisioned; managed Supabase ingress/replica load balancer depends on active project and plan. |
 | 02 CDN | Public immutable listing/accessory image uploads now set a one-year cache-control lifetime; Supabase custom CDN domain/origin policy and cache-hit verification remain pending. |
 | 03 Caching | Existing Flutter image caching and local recent-listing offline cache are present; unique public image objects now receive long-lived cache headers. Shared API TTL caching and invalidation are not implemented. |
-| 04 Rate limiting | **SQL migration authored:** atomic per-account cap of 30 seller-contact lookups per hour. Not deployed or behavior-tested. OTP and other endpoint limits remain pending. |
+| 04 Rate limiting | **Code + SQL + CI tests authored:** atomic 30/hour seller-contact cap, shared 60/minute authenticated push-dispatch cap, and OTP per-IP/per-phone send/verify quotas with concurrency-safe Postgres counters. Not deployed to the inactive project. |
 | 05 Horizontal scaling | Push function now caps concurrent FCM requests at five per batch; platform-level scaling and load testing remain pending. |
 | 06 Indexing | **SQL migration authored:** query-pattern indexes for active listings, seller listings, chat threads/messages, listing events, and enabled push tokens. Not deployed or query-plan-tested. |
 | 07 Replication | Not provisioned; no read replica or stale-read routing. |
 | 08 Sharding | Not implemented; no workload evidence justifies it yet. |
 | 09 Consistent hashing | Not implemented; no custom distributed cache/shard router exists. |
-| 10 Eventual consistency | Not formally implemented; consistency contracts and reconciliation tests remain pending. |
+| 10 Eventual consistency | **Consistency boundaries documented:** authorization, ownership, offers/swaps, OTP consumption, and chat writes remain strongly consistent; notification delivery, analytics, derived counters, and public catalog cache may converge asynchronously. Reconciliation/lag alerts remain pending. |
 | 11 Message queues | **Code authored:** per-device Postgres outbox, insert trigger, SKIP LOCKED claim RPC, bounded Edge worker, exponential retry, failed/dead-letter state, and bounded 30-day terminal-job retention. Not deployed or scheduled. See `push-queue-runbook.md`. |
 | 12 Idempotency | **Partial:** unique `(message_id, push_token_id)` prevents duplicate outbox jobs and sent device jobs are not re-claimed. Delivery remains at-least-once if FCM succeeds but DB acknowledgement is lost; request-level idempotency for other critical mutations is still pending. |
 | 13 Microservices | Deliberately remains a modular monolith; no extraction justified. |
@@ -47,6 +47,8 @@ File: `supabase/migrations/202612100002_scalability_foundation.sql`
 
 - Adds composite/partial indexes matching query shapes verified in `lib/data/app_state.dart`, `lib/screens/admin_operations_monitor_screen.dart`, and the push function.
 - Replaces `public.get_seller_contact(uuid)` with the same authenticated-only result shape plus an atomic per-account limit of 30 lookups per hour. The counter is global per account, rather than per seller, to make bulk scraping harder.
+- Adds `public.consume_api_rate_limit(uuid,text,integer,integer)`, a service-role-only atomic shared limiter for authenticated Edge Function actions; push dispatch is capped at 60 requests per actor per minute and has behavior/permission assertions in CI.
+- Adds bounded JSON payload parsing and UUID validation to push dispatch; malformed, oversized, or non-object bodies are rejected before privileged database lookups.
 - Hardens `send-push-notification`: validates the caller and acknowledges the durable outbox instead of sending synchronously.
 - Adds a persistent FCM circuit breaker shared across Edge Function isolates; five transient provider failures open it for two minutes, then one half-open worker probe tests recovery.
 - Adds `process-push-notification-queue`: per-device worker, max-five concurrent sends, batches capped at ten jobs per scheduled invocation, bounded provider timeouts/retries, invalid-token deactivation, retry backoff, and structured logs without token/message-body logging.
@@ -74,6 +76,25 @@ File: `supabase/migrations/202612100002_scalability_foundation.sql`
 | 13 | Microservices | Retain a modular monolith plus stateless Edge Functions. Extract a service only when ownership, independent scaling, or deployment cadence justifies its operational cost. | Service boundary, owner, SLO, data contract and independent deployment tests before extraction. |
 | 14 | Circuit breakers | Add bounded timeouts, retry budgets and circuit breaking around FCM, maps/geocoding and other external providers; never retry non-idempotent mutations blindly. | Simulated provider outage, open/half-open/closed state tests. |
 | 15 | Observability | Structured request IDs, sanitized logs, error reporting, DB slow-query monitoring, Edge Function latency, queue depth, cache hit ratio and alerts. Never log OTPs, tokens, private phone numbers or message bodies. | Dashboard, alert delivery test, trace correlation and redaction tests. |
+
+
+## Consistency contract (technique 10)
+
+PhoneK must not trade authorization or transactional correctness for availability. The following data remains strongly consistent on the primary Postgres database:
+
+- Listing ownership, moderation state, price and availability changes.
+- Offer/swap acceptance, rejection, and state transitions.
+- Seller-contact privacy and account/role authorization.
+- OTP challenge consumption and attempt counters.
+- Chat message creation and its notification-outbox enqueue trigger (same database transaction).
+
+The following may be eventually consistent because they are derived or delivery-oriented:
+
+- FCM notification delivery state and device delivery retries.
+- Public catalog cache entries and CDN copies of immutable, versioned images.
+- Analytics, activity aggregates, and non-authoritative dashboard counters.
+
+Rules: never serve a cached seller phone number, private chat content, admin data, auth/session state, or a pending offer/swap decision from a shared cache. Every cached public object must have a bounded lifetime or immutable versioned URL. Queue status is operational telemetry, not proof that a notification was displayed on a device. Reconciliation must compare source records with derived counts and queue terminal states; unresolved lag and dead-letter growth require alerts before production rollout.
 
 ## Safe rollout sequence
 
