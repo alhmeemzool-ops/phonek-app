@@ -1,32 +1,37 @@
 {
-  "versionCode": 103,
-  "versionName": "1.0.103",
-  "apkUrl": "https://github.com/alhmeemzool-ops/phonek-app/releases/download/quick-v1.0.103/app-release.apk",
-  "sha256": "bcb00845d12db31cd8c3896513f0f231fbc122e22cf80a768d34e0ae7805b2fe",
-  "patchUrl": "https://github.com/alhmeemzool-ops/phonek-app/releases/download/quick-v1.0.103/patch-from-102.bin",
-  "patchSha256": "f6d12a3f727d7e92474dfcd1493fde27e634a2ccfcb50cfb5b671ec5ad6f4642",
-  "patchBaseVersionCode": 102,
+  "versionCode": 104,
+  "versionName": "1.0.104",
+  "apkUrl": "https://github.com/alhmeemzool-ops/phonek-app/releases/download/quick-v1.0.104/app-release.apk",
+  "sha256": "406cb82b951d32010fa14591a63ac9f102253ee524a261e720ad23735a34389e",
+  "patchUrl": "https://github.com/alhmeemzool-ops/phonek-app/releases/download/quick-v1.0.104/patch-from-103.bin",
+  "patchSha256": "d2950ce604e727565b19dda54d8544e3a6380005390e3a43f33e4baf8f9faf2f",
+  "patchBaseVersionCode": 103,
   "minSupportedVersionCode": 58,
   "mandatory": false,
   "notes": "تحديث سريع جديد لـ PhoneK.",
-  "apkSize": 43886192,
+  "apkSize": 43902612,
   "patches": [
+    {
+      "baseVersionCode": 103,
+      "baseSha256": "bcb00845d12db31cd8c3896513f0f231fbc122e22cf80a768d34e0ae7805b2fe",
+      "url": "https://github.com/alhmeemzool-ops/phonek-app/releases/download/quick-v1.0.104/patch-from-103.bin",
+      "sha256": "d2950ce604e727565b19dda54d8544e3a6380005390e3a43f33e4baf8f9faf2f",
+      "size": 2298608
+    },
     {
       "baseVersionCode": 102,
       "baseSha256": "c93dc92a6c12257013540e97d1165d47402fbb6631aeb59b1c22a5680665e5cd",
-      "url": "https://github.com/alhmeemzool-ops/phonek-app/releases/download/quick-v1.0.103/patch-from-102.bin",
-      "sha256": "f6d12a3f727d7e92474dfcd1493fde27e634a2ccfcb50cfb5b671ec5ad6f4642",
-      "size": 750242
-    },
-    {
-      "baseVersionCode": 101,
-      "baseSha256": "7c547d34a44007155cb1989873bbe0ca90eceaa48adc4b0cebf29621a32be096",
-      "url": "https://github.com/alhmeemzool-ops/phonek-app/releases/download/quick-v1.0.103/patch-from-101.bin",
-      "sha256": "401f0162372cf3485f336e28006bff111d717580af9856ac0b430f4d28ef3180",
-      "size": 750889
+      "url": "https://github.com/alhmeemzool-ops/phonek-app/releases/download/quick-v1.0.104/patch-from-102.bin",
+      "sha256": "898fb1000bac9fd4abc16d7c371b2637717188a2777c0445de6a0b96cb0f15a0",
+      "size": 2321014
     }
   ],
   "history": [
+    {
+      "versionCode": 104,
+      "apkUrl": "https://github.com/alhmeemzool-ops/phonek-app/releases/download/quick-v1.0.104/app-release.apk",
+      "sha256": "406cb82b951d32010fa14591a63ac9f102253ee524a261e720ad23735a34389e"
+    },
     {
       "versionCode": 103,
       "apkUrl": "https://github.com/alhmeemzool-ops/phonek-app/releases/download/quick-v1.0.103/app-release.apk",
@@ -46,11 +51,6 @@
       "versionCode": 100,
       "apkUrl": "https://github.com/alhmeemzool-ops/phonek-app/releases/download/quick-v1.0.100/app-release.apk",
       "sha256": "6fe8b3485d228098570fa97b9874c81816f4c573b37fe536e5fa1ac25ea45d4e"
-    },
-    {
-      "versionCode": 99,
-      "apkUrl": "https://github.com/alhmeemzool-ops/phonek-app/releases/download/quick-v1.0.99/app-release.apk",
-      "sha256": "9609d108c7cfadc56ec30456f73cc855bc6cc55bc91787186b1614072b3de093"
     }
   ]
 }
