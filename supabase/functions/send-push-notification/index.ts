@@ -7,9 +7,11 @@ const corsHeaders = {
 };
 
 type PushRequest = {
-  thread_id?: string;
-  message_id?: string;
+  thread_id: string;
+  message_id: string;
 };
+
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 function json(data: Record<string, unknown>, status = 200) {
   return new Response(JSON.stringify(data), {
@@ -42,20 +44,46 @@ Deno.serve(async (req) => {
     return json({ success: false, error: "invalid_jwt" }, 401);
   }
 
-  let payload: PushRequest;
+  const declaredLength = Number(req.headers.get("content-length") ?? "0");
+  if (Number.isFinite(declaredLength) && declaredLength > 4096) {
+    return json({ success: false, error: "payload_too_large" }, 413);
+  }
+
+  let parsed: unknown;
   try {
-    payload = await req.json();
+    const rawBody = await req.text();
+    if (new TextEncoder().encode(rawBody).byteLength > 4096) {
+      return json({ success: false, error: "payload_too_large" }, 413);
+    }
+    parsed = JSON.parse(rawBody);
   } catch (_) {
     return json({ success: false, error: "invalid_json" }, 400);
   }
+  if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
+    return json({ success: false, error: "invalid_payload" }, 400);
+  }
 
-  const threadId = payload.thread_id?.trim();
-  const messageId = payload.message_id?.trim();
-  if (!threadId || !messageId) {
-    return json({ success: false, error: "thread_id_and_message_id_required" }, 400);
+  const payload = parsed as Record<string, unknown>;
+  const threadId = typeof payload.thread_id === "string" ? payload.thread_id.trim() : "";
+  const messageId = typeof payload.message_id === "string" ? payload.message_id.trim() : "";
+  if (!UUID_PATTERN.test(threadId) || !UUID_PATTERN.test(messageId)) {
+    return json({ success: false, error: "valid_thread_id_and_message_id_required" }, 400);
   }
 
   const admin = createClient(supabaseUrl, serviceRoleKey);
+  const { data: withinLimit, error: rateLimitError } = await admin.rpc("consume_api_rate_limit", {
+    p_actor_id: authData.user.id,
+    p_action: "push_dispatch",
+    p_window_seconds: 60,
+    p_max_requests: 60,
+  });
+  if (rateLimitError) {
+    console.error(JSON.stringify({ event: "phonek_push_rate_limit_unavailable", request_id: requestId, code: rateLimitError.code ?? "unknown" }));
+    return json({ success: false, error: "rate_limit_unavailable", request_id: requestId }, 503);
+  }
+  if (withinLimit !== true) {
+    return json({ success: false, error: "rate_limited", request_id: requestId }, 429);
+  }
   const { data: thread, error: threadError } = await admin
     .from("chat_threads")
     .select("id, buyer_id, seller_id")
