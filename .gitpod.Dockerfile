@@ -9,7 +9,7 @@ USER gitpod
 ENV FLUTTER_HOME=/home/gitpod/flutter
 ENV PATH=/home/gitpod/flutter/bin:/home/gitpod/flutter/bin/cache/dart-sdk/bin:$PATH
 
-RUN curl -fL https://storage.googleapis.com/flutter_infra_release/releases/stable/linux/flutter_linux_3.44.0-stable.tar.xz \
+RUN curl -fL https://storage.googleapis.com/flutter_infra_release/releases/stable/linux/flutter_linux_3.47.2-stable.tar.xz \
     | tar -xJ -C /home/gitpod \
     && flutter config --enable-web \
     && flutter precache --web \
