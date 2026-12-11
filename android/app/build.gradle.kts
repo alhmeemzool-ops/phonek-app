@@ -46,11 +46,10 @@ android {
             // Debug builds use the default debug keystore and must not depend on release secrets.
         }
         release {
-            if (keystorePropertiesFile.exists()) {
-                signingConfig = signingConfigs.getByName("release")
-            }
-            // In this test-only branch, keep Gradle configuration from blocking debug emulator builds
-            // when the private production release keystore is absent. Main branch remains unchanged.
+            // Release builds must always use the production keystore. When
+            // android/key.properties is absent Gradle fails instead of
+            // producing an unsigned or debug-signed APK.
+            signingConfig = signingConfigs.getByName("release")
         }
     }
 }
