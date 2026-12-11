@@ -54,14 +54,50 @@ returns boolean
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $rate_limit$
 declare
   v_now timestamptz := pg_catalog.clock_timestamp();
   v_hits integer;
 begin
   if p_actor_id is null
      or p_action is null
-     or p_action !~ '^[a-z][a-z0-9:_-]{0,63}create or replace function public.get_seller_contact(seller_id uuid)
+     or length(p_action) > 64
+     or p_action !~ '^[a-z][a-z0-9:_-]*$'
+     or p_window_seconds is null
+     or p_window_seconds < 1
+     or p_window_seconds > 86400
+     or p_max_requests is null
+     or p_max_requests < 1
+     or p_max_requests > 10000 then
+    raise exception 'Invalid rate limit input' using errcode = '22023';
+  end if;
+
+  insert into private.api_rate_limits as rl (
+    actor_id, action, window_started_at, request_count
+  )
+  values (p_actor_id, p_action, v_now, 1)
+  on conflict (actor_id, action) do update
+    set window_started_at = case
+          when rl.window_started_at <= v_now - pg_catalog.make_interval(secs => p_window_seconds)
+            then v_now
+          else rl.window_started_at
+        end,
+        request_count = case
+          when rl.window_started_at <= v_now - pg_catalog.make_interval(secs => p_window_seconds)
+            then 1
+          else rl.request_count + 1
+        end
+    where rl.window_started_at <= v_now - pg_catalog.make_interval(secs => p_window_seconds)
+       or rl.request_count < p_max_requests
+  returning request_count into v_hits;
+
+  return v_hits is not null;
+end;
+$rate_limit$;
+
+revoke all on function public.consume_api_rate_limit(uuid, text, integer, integer) from public, anon, authenticated;
+grant execute on function public.consume_api_rate_limit(uuid, text, integer, integer) to service_role;
+create or replace function public.get_seller_contact(seller_id uuid)
 returns jsonb
 language plpgsql
 security definer
