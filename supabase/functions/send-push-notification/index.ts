@@ -24,7 +24,7 @@ Deno.serve(async (req) => {
   if (req.method !== "POST") return json({ success: false, error: "method_not_allowed" }, 405);
 
   const authorization = req.headers.get("Authorization");
-  const token = authorization?.replace(/^Bearer\\s+/i, "").trim();
+  const token = authorization?.replace(/^Bearer\s+/i, "").trim();
   if (!token) return json({ success: false, error: "missing_jwt" }, 401);
 
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
