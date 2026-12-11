@@ -23,6 +23,7 @@ on:
       - 'integration_test/**'
       - 'pubspec.yaml'
       - 'pubspec.lock'
+      - 'android/**'
       - 'supabase/migrations/**'
       - 'supabase/tests/**'
       - '.github/workflows/device-matrix.yml'
