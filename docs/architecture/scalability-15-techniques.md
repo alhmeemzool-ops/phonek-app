@@ -1,6 +1,6 @@
 # PhoneK scalability architecture — 15 techniques
 
-**Status:** staged implementation. Phase-1 SQL changes are committed on the architecture branch but are not applied to Supabase and have not been runtime-tested. No production infrastructure is claimed as provisioned.
+**Status:** staged implementation. Phase-1 SQL changes are committed and covered by disposable PostgreSQL CI fixture tests; they are not applied to the linked Supabase project and have not been live-runtime-tested. No production infrastructure is claimed as provisioned.
 
 ## Non-negotiable compatibility constraints
 
