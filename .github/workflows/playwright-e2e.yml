@@ -1,6 +1,17 @@
 name: PhoneK Browser E2E (Playwright)
 
 on:
+  push:
+    branches:
+      - 'architecture/**'
+    paths:
+      - 'lib/**'
+      - 'web/**'
+      - 'pubspec.yaml'
+      - 'pubspec.lock'
+      - 'tests/e2e/**'
+      - 'playwright.config.ts'
+      - '.github/workflows/playwright-e2e.yml'
   pull_request:
     branches: [main]
     paths:
