@@ -63,13 +63,14 @@ class PhoneKApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return ChangeNotifierProvider(
       create: (_) => AppState(),
-      child: MaterialApp(
+      child: Consumer<AppState>(
+        builder: (context, appState, _) => MaterialApp(
         title: 'PhoneK - فونك',
         debugShowCheckedModeBanner: false,
         navigatorKey: phoneKNavigatorKey,
-        theme: AppTheme.dark,
+        theme: AppTheme.light,
         darkTheme: AppTheme.dark,
-        themeMode: ThemeMode.dark,
+        themeMode: appState.isDarkMode ? ThemeMode.dark : ThemeMode.light,
         builder: (context, child) {
           NotificationService.setOnNotificationTap((data) async {
             final targetUserId =
@@ -162,7 +163,7 @@ class PhoneKApp extends StatelessWidget {
             child: MerchantLevelUpGate(child: HomeScreen()),
           ),
         ),
-      ),
+      )),
     );
   }
 }
