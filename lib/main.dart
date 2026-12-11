@@ -9,6 +9,7 @@ import 'services/update_service.dart';
 import 'widgets/phonek_update_dialog.dart';
 import 'features/merchant_badges/level_up_celebration.dart';
 import 'services/notification_service.dart';
+import 'services/secure_session_storage.dart';
 import 'theme/app_theme.dart';
 
 export 'widgets/phonek_update_dialog.dart' show PhoneKUpdateDialog;
@@ -44,6 +45,11 @@ Future<void> main() async {
   await Supabase.initialize(
     url: 'https://hnuzqjotgmdgqjpbrqlb.supabase.co',
     publishableKey: 'sb_publishable_3XRVtwMyK5nNOvNpNDT7Mg_4nyH7FC1',
+    authOptions: FlutterAuthClientOptions(
+      localStorage: SecureSessionStorage(
+        legacySharedPreferencesKey: 'sb-hnuzqjotgmdgqjpbrqlb-auth-token',
+      ),
+    ),
   );
 
   await NotificationService.initialize();

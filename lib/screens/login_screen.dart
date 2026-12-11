@@ -76,18 +76,6 @@ class _LoginScreenState extends State<LoginScreen> {
         throw const AuthException('تعذر إنشاء جلسة الدخول');
       }
       await Supabase.instance.client.auth.setSession(refreshToken);
-      // Audit is best-effort so monitoring can never break a successful login.
-      try {
-        final userId = Supabase.instance.client.auth.currentUser?.id;
-        if (userId != null) {
-          await Supabase.instance.client.from('login_events').insert({
-            'user_id': userId,
-            'phone_e164': phone,
-            'method': 'whatsapp_otp',
-            'success': true,
-          });
-        }
-      } catch (_) {}
       if (mounted) Navigator.pop(context);
     } catch (error) {
       _showMessage(friendlyError(error, fallback: 'رمز التحقق غير صحيح أو انتهت صلاحيته'));

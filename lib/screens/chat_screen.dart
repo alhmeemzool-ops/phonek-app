@@ -35,6 +35,7 @@ class _ChatScreenState extends State<ChatScreen> {
   final AudioPlayer _player=AudioPlayer();
   Timer? _recordTimer;
   bool _recording=false; int _recordSeconds=0; String? _recordedPath; int _recordedDuration=0; String? _playingMessageId;
+  StreamSubscription<void>? _playerCompleteSubscription;
 
   @override
   void initState() {
@@ -181,7 +182,14 @@ class _ChatScreenState extends State<ChatScreen> {
   Future<void> _playVoice(ChatMessage m) async {
     final path=m.payload?['path']?.toString();if(path==null)return;
     if(_playingMessageId==m.id){await _player.stop();if(mounted)setState(()=>_playingMessageId=null);return;}
-    try{final url=await Supabase.instance.client.storage.from('chat-voice').createSignedUrl(path,3600);_playingMessageId=m.id;if(mounted)setState(() {});await _player.play(UrlSource(url));_player.onPlayerComplete.listen((_){if(mounted)setState(()=>_playingMessageId=null);});}
+    try{
+      final url=await Supabase.instance.client.storage.from('chat-voice').createSignedUrl(path,3600);
+      await _playerCompleteSubscription?.cancel();
+      _playingMessageId=m.id;
+      if(mounted)setState(() {});
+      _playerCompleteSubscription=_player.onPlayerComplete.listen((_){if(mounted)setState(()=>_playingMessageId=null);});
+      await _player.play(UrlSource(url));
+    }
     catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(friendlyError(e,fallback:'تعذر تشغيل الرسالة الصوتية.'))));}
   }
 
@@ -395,6 +403,7 @@ class _ChatScreenState extends State<ChatScreen> {
     }
     _controller.dispose();
     _recordTimer?.cancel();
+    _playerCompleteSubscription?.cancel();
     _recorder.dispose();
     _player.dispose();
     _scrollController.dispose();

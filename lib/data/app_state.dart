@@ -855,11 +855,21 @@ class AppState extends ChangeNotifier {
   }
 
   Future<void> logout() async {
-    // Keep this account's refresh token available for automatic account switching.
-    // Local sign-out clears the active session on this device without revoking
-    // the server-side session, so a notification can switch back to this account.
-    await NotificationService.rememberCurrentAccountSession();
-    await Supabase.instance.client.auth.signOut(scope: SignOutScope.local);
+    final userId = Supabase.instance.client.auth.currentUser?.id;
+    // Disable this device's token first so the next account cannot receive this
+    // account's notifications, then revoke the session instead of keeping a
+    // reusable refresh token on a device the user just logged out of.
+    await NotificationService.releaseCurrentToken();
+    if (userId != null) {
+      await NotificationService.forgetAccountSession(userId);
+    }
+    try {
+      await Supabase.instance.client.auth.signOut();
+    } catch (_) {
+      try {
+        await Supabase.instance.client.auth.signOut(scope: SignOutScope.local);
+      } catch (_) {}
+    }
   }
 
   Future<void> _loadProfile() async {
