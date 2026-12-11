@@ -54,7 +54,7 @@ class MyListingsScreen extends StatelessWidget {
     );
     if (saved == true && context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('تم حفظ تعديلات الإعلان')),
+        const SnackBar(content: Text('تم حفظ تعديلات الإعلان وسيُراجع قبل النشر')),
       );
     }
   }
