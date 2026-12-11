@@ -108,6 +108,8 @@ jobs:
             api: 35
             profile: pixel
     steps:
+      - name: Checkout smoke-test script
+        uses: actions/checkout@v4
       - name: Download shared debug APK
         uses: actions/download-artifact@v4
         with:
