@@ -101,6 +101,10 @@ class AppTheme {
     return dark.copyWith(
       brightness: Brightness.light,
       scaffoldBackgroundColor: Colors.white,
+      textTheme: ThemeData.light().textTheme.apply(bodyColor: const Color(0xFF202020), displayColor: const Color(0xFF202020)),
+      primaryTextTheme: ThemeData.light().primaryTextTheme.apply(bodyColor: const Color(0xFF202020), displayColor: const Color(0xFF202020)),
+      iconTheme: const IconThemeData(color: Color(0xFF444444)),
+      listTileTheme: const ListTileThemeData(textColor: Color(0xFF202020), iconColor: AppColors.goldDark),
       primaryColor: AppColors.goldDark,
       colorScheme: const ColorScheme.light(
         primary: AppColors.goldDark,
