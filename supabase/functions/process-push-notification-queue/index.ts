@@ -15,6 +15,7 @@ type Job = {
   recipient_id: string;
   push_token_id: string;
   attempt_count: number;
+  lease_token: string;
 };
 
 function json(data: Record<string, unknown>, status = 200) {
@@ -161,7 +162,7 @@ Deno.serve(async (req) => {
   }
 
   const { data: claimed, error: claimError } = await admin.rpc(
-    "claim_push_notification_jobs",
+    "claim_push_notification_jobs_v2",
     { p_limit: 10 },
   );
   if (claimError) {
@@ -188,8 +189,9 @@ Deno.serve(async (req) => {
       p_error_code: "provider_auth_unavailable",
     });
     await Promise.all(jobs.map((job) =>
-      admin.rpc("fail_push_notification_job", {
+      admin.rpc("fail_push_notification_job_v2", {
         p_job_id: job.id,
+        p_lease_token: job.lease_token,
         p_error_code: "provider_auth_unavailable",
         p_retryable: true,
       })
@@ -293,7 +295,7 @@ Deno.serve(async (req) => {
       );
 
       if (result.ok) {
-        const { data: completed, error } = await admin.rpc("complete_push_notification_job", {
+        const { data: completed, error } = await admin.rpc("complete_push_notification_job_v2", {
           p_job_id: job.id,
         });
         if (error || completed !== true) {
