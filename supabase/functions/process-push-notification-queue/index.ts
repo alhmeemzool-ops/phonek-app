@@ -129,7 +129,7 @@ Deno.serve(async (req) => {
 
   const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   const authorization = req.headers.get("Authorization") ?? "";
-  const bearer = authorization.replace(/^Bearer\\s+/i, "").trim();
+  const bearer = authorization.replace(/^Bearer\s+/i, "").trim();
   if (!serviceRoleKey || bearer !== serviceRoleKey) {
     return json({ success: false, error: "service_role_required" }, 401);
   }
