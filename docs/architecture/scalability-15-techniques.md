@@ -28,7 +28,7 @@
 | 01 Load balancing | Not provisioned; managed Supabase ingress/replica load balancer depends on active project and plan. |
 | 02 CDN | Public immutable listing/accessory image uploads now set a one-year cache-control lifetime; Supabase custom CDN domain/origin policy and cache-hit verification remain pending. |
 | 03 Caching | Existing Flutter image caching and local recent-listing offline cache are present; unique public image objects now receive long-lived cache headers. Shared API TTL caching and invalidation are not implemented. |
-| 04 Rate limiting | **Code + SQL + CI tests authored:** atomic 30/hour seller-contact cap, shared 60/minute authenticated push-dispatch cap, and OTP per-IP/per-phone send/verify quotas with concurrency-safe Postgres counters. Not deployed to the inactive project. |
+| 04 Rate limiting | **Code + SQL + CI tests authored:** atomic 30/hour seller-contact cap, shared 60/minute authenticated push-dispatch cap, and OTP per-phone send/verify quotas plus optional per-IP quotas only behind a verified Cloudflare proxy with concurrency-safe Postgres counters. Not deployed to the inactive project. |
 | 05 Horizontal scaling | Push function now caps concurrent FCM requests at five per batch; platform-level scaling and load testing remain pending. |
 | 06 Indexing | **SQL migration authored:** query-pattern indexes for active listings, seller listings, chat threads/messages, listing events, and enabled push tokens. Not deployed or query-plan-tested. |
 | 07 Replication | Not provisioned; no read replica or stale-read routing. |
