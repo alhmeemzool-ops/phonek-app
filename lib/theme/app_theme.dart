@@ -1,67 +1,45 @@
 import 'package:flutter/material.dart';
 
-/// الهوية البصرية الجديدة لتطبيق PhoneK:
-/// أسود للخلفية، زمردي للمساحات الرئيسية، كريمي للمحتوى، وأصفر كناري للفت الانتباه.
+/// ألوان الهوية البصرية لتطبيق PhoneK
 class AppColors {
-  // Brand palette
-  static const emerald = Color(0xFF075B49);
-  static const emeraldDark = Color(0xFF043D32);
-  static const emeraldDeep = Color(0xFF062820);
-  static const emeraldLight = Color(0xFF0B7058);
-
-  static const cream = Color(0xFFF4EEDF);
-  static const creamMuted = Color(0xFFD9D0BC);
-  static const creamDark = Color(0xFFBDB39E);
-
-  static const yellow = Color(0xFFFFD60A);
-  static const yellowSoft = Color(0xFFEBCB36);
-  static const yellowDark = Color(0xFFC5A500);
-
-  // Backward-compatible names used throughout existing screens.
-  static const gold = yellow;
-  static const goldDark = yellowDark;
-  static const background = Color(0xFF000000);
-  static const surface = emeraldDark;
-  static const surfaceLight = emeraldDeep;
-  static const danger = Color(0xFFE35D5B);
-  static const warning = yellowSoft;
-  static const success = emeraldLight;
-  static const textPrimary = cream;
-  static const textSecondary = creamMuted;
+  static const gold = Color(0xFFFFD700);
+  static const goldDark = Color(0xFFC9A800);
+  static const background = Color(0xFF121212);
+  static const surface = Color(0xFF1E1E1E);
+  static const surfaceLight = Color(0xFF2A2A2A);
+  static const danger = Color(0xFFE53935);
+  static const warning = Color(0xFFFFA726);
+  static const success = Color(0xFF43A047);
+  static const textPrimary = Colors.white;
+  static const textSecondary = Color(0xFFB0B0B0);
 }
 
 class AppTheme {
   static ThemeData get dark {
-    const scheme = ColorScheme.dark(
-      primary: AppColors.emerald,
-      onPrimary: AppColors.cream,
-      secondary: AppColors.yellow,
-      onSecondary: Color(0xFF171300),
-      surface: AppColors.surface,
-      onSurface: AppColors.cream,
-      error: AppColors.danger,
-      onError: Colors.white,
-    );
-
     return ThemeData(
       useMaterial3: true,
       brightness: Brightness.dark,
       scaffoldBackgroundColor: AppColors.background,
-      primaryColor: AppColors.emerald,
+      primaryColor: AppColors.gold,
+      // استخدم خطًا متاحًا على المنصة مع بدائل عربية لتجنب ظهور الأحرف كعلامات استفهام على Web.
       fontFamily: 'Arial',
       fontFamilyFallback: const ['Noto Sans Arabic', 'Tahoma', 'sans-serif'],
-      colorScheme: scheme,
+      colorScheme: const ColorScheme.dark(
+        primary: AppColors.gold,
+        secondary: AppColors.gold,
+        surface: AppColors.surface,
+        error: AppColors.danger,
+      ),
       appBarTheme: const AppBarTheme(
-        backgroundColor: AppColors.background,
-        foregroundColor: AppColors.cream,
+        backgroundColor: AppColors.surface,
         elevation: 0,
         centerTitle: true,
         titleTextStyle: TextStyle(
-          color: AppColors.cream,
+          color: AppColors.gold,
           fontWeight: FontWeight.bold,
           fontSize: 18,
         ),
-        iconTheme: IconThemeData(color: AppColors.cream),
+        iconTheme: IconThemeData(color: AppColors.gold),
       ),
       cardTheme: CardThemeData(
         color: AppColors.surface,
@@ -70,7 +48,7 @@ class AppTheme {
       ),
       bottomNavigationBarTheme: const BottomNavigationBarThemeData(
         backgroundColor: AppColors.surface,
-        selectedItemColor: AppColors.yellow,
+        selectedItemColor: AppColors.gold,
         unselectedItemColor: AppColors.textSecondary,
         type: BottomNavigationBarType.fixed,
         showUnselectedLabels: true,
@@ -84,12 +62,11 @@ class AppTheme {
           borderSide: BorderSide.none,
         ),
         hintStyle: const TextStyle(color: AppColors.textSecondary),
-        labelStyle: const TextStyle(color: AppColors.creamMuted),
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
-          backgroundColor: AppColors.yellow,
-          foregroundColor: const Color(0xFF171300),
+          backgroundColor: AppColors.gold,
+          foregroundColor: Colors.black,
           padding: const EdgeInsets.symmetric(vertical: 14),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
           textStyle: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
@@ -97,25 +74,25 @@ class AppTheme {
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
-          foregroundColor: AppColors.cream,
-          side: const BorderSide(color: AppColors.emeraldLight),
+          foregroundColor: AppColors.gold,
+          side: const BorderSide(color: AppColors.gold),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         ),
       ),
       chipTheme: ChipThemeData(
-        backgroundColor: AppColors.emeraldDeep,
-        selectedColor: AppColors.yellow,
-        labelStyle: const TextStyle(color: AppColors.cream, fontSize: 13),
-        secondaryLabelStyle: const TextStyle(color: Color(0xFF171300), fontSize: 13),
+        backgroundColor: AppColors.surfaceLight,
+        selectedColor: AppColors.gold,
+        labelStyle: const TextStyle(color: AppColors.textPrimary, fontSize: 13),
+        secondaryLabelStyle: const TextStyle(color: Colors.black, fontSize: 13),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       ),
       snackBarTheme: SnackBarThemeData(
-        backgroundColor: AppColors.emeraldDark,
-        contentTextStyle: const TextStyle(color: AppColors.cream),
+        backgroundColor: AppColors.surfaceLight,
+        contentTextStyle: const TextStyle(color: AppColors.textPrimary),
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
       ),
-      dividerColor: AppColors.cream.withValues(alpha: 0.12),
+      dividerColor: Colors.white12,
     );
   }
 }
