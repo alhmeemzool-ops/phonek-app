@@ -30,3 +30,6 @@ firebase_options.dart
 node_modules/
 playwright-report/
 test-results/
+
+# Flutter SDK downloaded only for Vercel's remote build environment
+.vercel-tools/
