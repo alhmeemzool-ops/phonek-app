@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-import '../data/app_state.dart';
+import '../utils/shop_application_mapper.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 class AdminShopApplicationsScreen extends StatefulWidget {
@@ -29,16 +28,43 @@ class _AdminShopApplicationsScreenState extends State<AdminShopApplicationsScree
     try {
       final user = client.auth.currentUser;
       final adminResult = user == null ? false : await client.rpc('is_admin');
-      final appStateAdmin = context.read<AppState>().isAdmin;
-      if (adminResult != true && !appStateAdmin) {
+      if (adminResult != true) {
         if (mounted) setState(() { authorized = false; loading = false; });
         return;
       }
-      final data = await client.from('shop_verification_requests').select('*').order('created_at', ascending: false);
+
+      final combined = <Map<String, dynamic>>[];
+      Object? firstError;
+      try {
+        final apps = await client
+            .from('shop_applications')
+            .select('*')
+            .order('created_at', ascending: false);
+        combined.addAll((apps as List)
+            .whereType<Map<String, dynamic>>()
+            .map(mapShopApplicationRow));
+      } catch (error) {
+        firstError ??= error;
+      }
+      try {
+        final legacy = await client
+            .from('shop_verification_requests')
+            .select('*')
+            .order('created_at', ascending: false);
+        combined.addAll((legacy as List)
+            .whereType<Map<String, dynamic>>()
+            .map(mapLegacyShopVerificationRow));
+      } catch (error) {
+        firstError ??= error;
+      }
+      if (combined.isEmpty && firstError != null) throw firstError;
+      combined.sort((a, b) => (b['created_at']?.toString() ?? '')
+          .compareTo(a['created_at']?.toString() ?? ''));
+
       if (!mounted) return;
       setState(() {
         authorized = true;
-        rows = List<Map<String, dynamic>>.from(data);
+        rows = combined;
         loading = false;
       });
     } on PostgrestException catch (e) {
@@ -68,13 +94,27 @@ class _AdminShopApplicationsScreenState extends State<AdminShopApplicationsScree
     final admin = client.auth.currentUser;
     if (admin == null) return;
     try {
-      final update = <String, dynamic>{
-        'status': approve ? 'approved' : 'rejected',
-        'reviewed_by': admin.id,
-        'reviewed_at': DateTime.now().toUtc().toIso8601String(),
-      };
-      if (!approve && reason!.isNotEmpty) update['rejection_reason'] = reason;
-      await client.from('shop_verification_requests').update(update).eq('id', row['id']);
+      final reviewedAt = DateTime.now().toUtc().toIso8601String();
+      if (row['_source'] == 'shop_applications') {
+        final update = <String, dynamic>{
+          'verification_status': approve ? 'approved' : 'rejected',
+          'reviewed_by': admin.id,
+          'reviewed_at': reviewedAt,
+        };
+        if (!approve && reason!.isNotEmpty) update['rejection_reason'] = reason;
+        await client.from('shop_applications').update(update).eq('id', row['id']);
+      } else {
+        final update = <String, dynamic>{
+          'status': approve ? 'approved' : 'rejected',
+          'reviewed_by': admin.id,
+          'reviewed_at': reviewedAt,
+        };
+        if (!approve && reason!.isNotEmpty) update['rejection_reason'] = reason;
+        await client
+            .from('shop_verification_requests')
+            .update(update)
+            .eq('id', row['id']);
+      }
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(approve ? 'تم اعتماد الطلب بنجاح.' : 'تم رفض الطلب.')));
       await load();
     } on PostgrestException catch (e) {
