@@ -111,6 +111,18 @@ begin
     raise exception 'Successful half-open probe should close the FCM circuit';
   end if;
 
+  -- Shared Edge Function rate limiter accepts exactly the configured
+  -- number of requests and rejects the next request for the same actor/action.
+  if not public.consume_api_rate_limit(v_buyer, 'push_dispatch_test', 60, 2) then
+    raise exception 'First shared rate-limit request should be allowed';
+  end if;
+  if not public.consume_api_rate_limit(v_buyer, 'push_dispatch_test', 60, 2) then
+    raise exception 'Second shared rate-limit request should be allowed';
+  end if;
+  if public.consume_api_rate_limit(v_buyer, 'push_dispatch_test', 60, 2) then
+    raise exception 'Third shared rate-limit request should be rejected';
+  end if;
+
   -- Seller-contact RPC returns the existing payload and enforces an atomic
   -- per-account 30-lookups/hour limit with the PostgREST PT429 SQLSTATE.
   perform set_config('request.jwt.claim.sub', v_buyer::text, true);
