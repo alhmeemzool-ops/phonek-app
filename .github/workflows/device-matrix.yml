@@ -67,7 +67,7 @@ jobs:
       - name: Install Flutter dependencies
         run: flutter pub get
       - name: Build debug APK once
-        run: flutter build apk --debug --target-platform android-arm,android-arm64 --no-pub
+        run: flutter build apk --debug --target-platform android-arm,android-arm64,android-x64 --no-pub
       - name: Upload shared debug APK
         uses: actions/upload-artifact@v4
         with:
