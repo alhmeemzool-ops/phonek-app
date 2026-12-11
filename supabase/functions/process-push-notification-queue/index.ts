@@ -227,8 +227,9 @@ Deno.serve(async (req) => {
 
   if (messageResult.error || tokenResult.error || senderResult.error) {
     await Promise.all(jobs.map((job) =>
-      admin.rpc("fail_push_notification_job", {
+      admin.rpc("fail_push_notification_job_v2", {
         p_job_id: job.id,
+          p_lease_token: job.lease_token,
         p_error_code: "queue_payload_lookup_failed",
         p_retryable: true,
       })
@@ -257,8 +258,9 @@ Deno.serve(async (req) => {
       const sender = senders.get(job.sender_id);
 
       if (!message || !tokenRow || !tokenRow.enabled || !tokenRow.token) {
-        await admin.rpc("fail_push_notification_job", {
+        await admin.rpc("fail_push_notification_job_v2", {
           p_job_id: job.id,
+          p_lease_token: job.lease_token,
           p_error_code: "message_or_token_unavailable",
           p_retryable: false,
         });
@@ -297,6 +299,7 @@ Deno.serve(async (req) => {
       if (result.ok) {
         const { data: completed, error } = await admin.rpc("complete_push_notification_job_v2", {
           p_job_id: job.id,
+          p_lease_token: job.lease_token,
         });
         if (error || completed !== true) {
           // The lease will expire and the job will be retried. The unique
@@ -325,8 +328,9 @@ Deno.serve(async (req) => {
         invalidTokens++;
       }
 
-      const { data: state } = await admin.rpc("fail_push_notification_job", {
+      const { data: state } = await admin.rpc("fail_push_notification_job_v2", {
         p_job_id: job.id,
+          p_lease_token: job.lease_token,
         p_error_code: result.invalidToken
           ? "fcm_unregistered"
           : result.retryable ? "fcm_transient_failure" : "fcm_rejected",
