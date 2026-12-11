@@ -306,7 +306,15 @@ Deno.serve(async (req) => {
         return;
       }
 
-      if (result.retryable) retryableFailures++;
+      if (result.retryable) {
+        retryableFailures++;
+        // Count each failed provider request, not merely one failed batch.
+        await admin.rpc("record_provider_circuit_result", {
+          p_provider: "fcm",
+          p_success: false,
+          p_error_code: "fcm_transient_failure",
+        });
+      }
 
       if (result.invalidToken) {
         await admin.from("push_tokens")
@@ -328,13 +336,7 @@ Deno.serve(async (req) => {
     }));
   }
 
-  if (retryableFailures > 0) {
-    await admin.rpc("record_provider_circuit_result", {
-      p_provider: "fcm",
-      p_success: false,
-      p_error_code: "fcm_transient_failure",
-    });
-  } else if (fcmRequests > 0) {
+  if (retryableFailures === 0 && fcmRequests > 0) {
     // A non-retryable 4xx still proves the provider is reachable; invalid
     // registration tokens are device failures, not a provider outage.
     await admin.rpc("record_provider_circuit_result", {
