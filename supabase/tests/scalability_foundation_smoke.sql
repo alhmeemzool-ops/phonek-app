@@ -76,6 +76,14 @@ begin
     raise exception 'Service role must be able to record provider circuit results';
   end if;
 
+  if has_function_privilege('anon', 'public.consume_api_rate_limit(uuid,text,integer,integer)', 'EXECUTE')
+     or has_function_privilege('authenticated', 'public.consume_api_rate_limit(uuid,text,integer,integer)', 'EXECUTE') then
+    raise exception 'Client roles must not execute the shared Edge Function rate limiter';
+  end if;
+  if not has_function_privilege('service_role', 'public.consume_api_rate_limit(uuid,text,integer,integer)', 'EXECUTE') then
+    raise exception 'Service role must execute the shared Edge Function rate limiter';
+  end if;
+
   if has_function_privilege('anon', 'public.get_seller_contact(uuid)', 'EXECUTE') then
     raise exception 'Anonymous role must not execute get_seller_contact';
   end if;
