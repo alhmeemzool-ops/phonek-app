@@ -197,9 +197,13 @@ Deno.serve(async (req) => {
     const secret = Deno.env.get('PHONE_OTP_SECRET');
     if (!secret) return reply({ error: 'OTP service is not configured' }, 503);
 
-    // Prefer gateway-provided address headers. Per-phone quotas remain active
-    // even if the gateway does not provide a client IP.
-    const sourceIp = req.headers.get('cf-connecting-ip')?.trim() || null;
+    // Only trust Cloudflare's client-IP header when deployment explicitly
+    // confirms that a Cloudflare proxy overwrites it. Otherwise clients can
+    // spoof the header; per-phone quotas remain active by default.
+    const trustCloudflareIp = Deno.env.get('PHONEK_TRUST_CF_CONNECTING_IP') === 'true';
+    const sourceIp = trustCloudflareIp
+      ? req.headers.get('cf-connecting-ip')?.trim() || null
+      : null;
 
     if (action === 'send') {
       if (sourceIp && !await consumeQuota(`send-ip:${sourceIp}`, secret, 3600, 10)) {
