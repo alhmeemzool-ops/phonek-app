@@ -33,7 +33,7 @@ permissions:
 
 concurrency:
   group: phonek-device-matrix-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   flutter-unit-tests:
