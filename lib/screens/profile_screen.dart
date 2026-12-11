@@ -27,6 +27,13 @@ class ProfileScreen extends StatelessWidget {
       const SizedBox(height: 8), Center(child: Text(appState.userName ?? '', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16))),
       if (appState.userEmail != null) ...[const SizedBox(height: 4), Center(child: Text(appState.userEmail!, style: const TextStyle(color: AppColors.textSecondary, fontSize: 13)))],
       const SizedBox(height: 20),
+      SwitchListTile(
+        title: const Text('الوضع الليلي'),
+        subtitle: Text(appState.isDarkMode ? 'الخلفية السوداء' : 'الخلفية البيضاء'),
+        value: appState.isDarkMode,
+        onChanged: appState.setDarkMode,
+        secondary: Icon(appState.isDarkMode ? Icons.dark_mode : Icons.light_mode, color: AppColors.gold),
+      ),
       if (!merchant) _tile(context, Icons.list_alt, 'إعلاناتي', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MyListingsScreen()))),
       _tile(context, Icons.storefront, 'متجري', () {
         // لا نعتمد على isShopOwner هنا؛ يتم تحميلها بشكل غير متزامن وقد تكون
