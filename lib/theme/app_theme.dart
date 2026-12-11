@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 class AppColors {
   static const gold = Color(0xFFFFD700);
   static const goldDark = Color(0xFFC9A800);
-  static const background = Color(0xFF121212);
+  static const background = Color(0xFF000000);
   static const surface = Color(0xFF1E1E1E);
   static const surfaceLight = Color(0xFF2A2A2A);
   static const danger = Color(0xFFE53935);
