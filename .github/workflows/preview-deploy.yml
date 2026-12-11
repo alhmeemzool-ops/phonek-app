@@ -36,12 +36,8 @@ jobs:
         run: flutter build web --release --no-pub
 
       - name: Deploy preview to Netlify
-        uses: netlify/actions/cli@master
         env:
           NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
-          NETLIFY_SITE_ID: 87a6418c-d38b-45ef-91d8-e0ae340431ca
-        with:
-          args: deploy --dir=build/web --prod --site=87a6418c-d38b-45ef-91d8-e0ae340431ca
-          secrets: '["NETLIFY_AUTH_TOKEN"]'
+        run: npx --yes netlify-cli@27.23.1 deploy --dir=build/web --prod --site=87a6418c-d38b-45ef-91d8-e0ae340431ca
 
 # Preview deployment is manual only.
