@@ -37,7 +37,7 @@ class _AccessoriesScreenState extends State<AccessoriesScreen>{
           final urls=<String>[];
           for(var i=0;i<images.length;i++){
             final path=uid+'/accessory_'+DateTime.now().millisecondsSinceEpoch.toString()+'_'+i.toString()+'.jpg';
-            await Supabase.instance.client.storage.from('listing-images').uploadBinary(path,await images[i].readAsBytes(),fileOptions:const FileOptions(contentType:'image/jpeg'));
+            await Supabase.instance.client.storage.from('listing-images').uploadBinary(path,await images[i].readAsBytes(),fileOptions:const FileOptions(contentType:'image/jpeg',cacheControl:'31536000'));
             urls.add(Supabase.instance.client.storage.from('listing-images').getPublicUrl(path));
           }
           await Supabase.instance.client.from('accessories').insert({'seller_id':uid,'title':title.text.trim(),'category':cat,'price':int.tryParse(price.text.trim())??0,'city':city,'description':desc.text.trim(),'image_urls':urls,'status':'pending_review'});

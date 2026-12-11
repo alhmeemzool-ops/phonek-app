@@ -1,5 +1,4 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.0";
-import { importPKCS8, SignJWT } from "npm:jose@5.10.0";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -8,9 +7,11 @@ const corsHeaders = {
 };
 
 type PushRequest = {
-  thread_id?: string;
-  message_id?: string;
+  thread_id: string;
+  message_id: string;
 };
+
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 function json(data: Record<string, unknown>, status = 200) {
   return new Response(JSON.stringify(data), {
@@ -19,45 +20,8 @@ function json(data: Record<string, unknown>, status = 200) {
   });
 }
 
-async function getFirebaseAccessToken() {
-  const projectId = Deno.env.get("FIREBASE_PROJECT_ID");
-  const clientEmail = Deno.env.get("FIREBASE_CLIENT_EMAIL");
-  const privateKey = Deno.env.get("FIREBASE_PRIVATE_KEY")?.replace(/\\n/g, "\n");
-
-  if (!projectId || !clientEmail || !privateKey) {
-    throw new Error("إعدادات Firebase السرية غير مكتملة");
-  }
-
-  const now = Math.floor(Date.now() / 1000);
-  const key = await importPKCS8(privateKey, "RS256");
-  const assertion = await new SignJWT({
-    scope: "https://www.googleapis.com/auth/firebase.messaging",
-  })
-    .setProtectedHeader({ alg: "RS256", typ: "JWT" })
-    .setIssuer(clientEmail)
-    .setSubject(clientEmail)
-    .setAudience("https://oauth2.googleapis.com/token")
-    .setIssuedAt(now)
-    .setExpirationTime(now + 3600)
-    .sign(key);
-
-  const response = await fetch("https://oauth2.googleapis.com/token", {
-    method: "POST",
-    headers: { "Content-Type": "application/x-www-form-urlencoded" },
-    body: new URLSearchParams({
-      grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer",
-      assertion,
-    }),
-  });
-
-  const body = await response.json();
-  if (!response.ok || !body.access_token) {
-    throw new Error("تعذر الحصول على رمز Firebase");
-  }
-  return { accessToken: body.access_token as string, projectId };
-}
-
 Deno.serve(async (req) => {
+  const requestId = crypto.randomUUID();
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return json({ success: false, error: "method_not_allowed" }, 405);
 
@@ -80,22 +44,47 @@ Deno.serve(async (req) => {
     return json({ success: false, error: "invalid_jwt" }, 401);
   }
 
-  let payload: PushRequest;
+  const declaredLength = Number(req.headers.get("content-length") ?? "0");
+  if (Number.isFinite(declaredLength) && declaredLength > 4096) {
+    return json({ success: false, error: "payload_too_large" }, 413);
+  }
+
+  let parsed: unknown;
   try {
-    payload = await req.json();
+    const rawBody = await req.text();
+    if (new TextEncoder().encode(rawBody).byteLength > 4096) {
+      return json({ success: false, error: "payload_too_large" }, 413);
+    }
+    parsed = JSON.parse(rawBody);
   } catch (_) {
     return json({ success: false, error: "invalid_json" }, 400);
   }
-
-  const threadId = payload.thread_id?.trim();
-  const messageId = payload.message_id?.trim();
-  if (!threadId || !messageId) {
-    return json({ success: false, error: "thread_id_and_message_id_required" }, 400);
+  if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
+    return json({ success: false, error: "invalid_payload" }, 400);
   }
 
-  const adminClient = createClient(supabaseUrl, serviceRoleKey);
+  const payload = parsed as Record<string, unknown>;
+  const threadId = typeof payload.thread_id === "string" ? payload.thread_id.trim() : "";
+  const messageId = typeof payload.message_id === "string" ? payload.message_id.trim() : "";
+  if (!UUID_PATTERN.test(threadId) || !UUID_PATTERN.test(messageId)) {
+    return json({ success: false, error: "valid_thread_id_and_message_id_required" }, 400);
+  }
 
-  const { data: thread, error: threadError } = await adminClient
+  const admin = createClient(supabaseUrl, serviceRoleKey);
+  const { data: withinLimit, error: rateLimitError } = await admin.rpc("consume_api_rate_limit", {
+    p_actor_id: authData.user.id,
+    p_action: "push_dispatch",
+    p_window_seconds: 60,
+    p_max_requests: 60,
+  });
+  if (rateLimitError) {
+    console.error(JSON.stringify({ event: "phonek_push_rate_limit_unavailable", request_id: requestId, code: rateLimitError.code ?? "unknown" }));
+    return json({ success: false, error: "rate_limit_unavailable", request_id: requestId }, 503);
+  }
+  if (withinLimit !== true) {
+    return json({ success: false, error: "rate_limited", request_id: requestId }, 429);
+  }
+  const { data: thread, error: threadError } = await admin
     .from("chat_threads")
     .select("id, buyer_id, seller_id")
     .eq("id", threadId)
@@ -111,9 +100,9 @@ Deno.serve(async (req) => {
     return json({ success: false, error: "not_a_thread_participant" }, 403);
   }
 
-  const { data: message, error: messageError } = await adminClient
+  const { data: message, error: messageError } = await admin
     .from("chat_messages")
-    .select("id, thread_id, sender_id, text, type, offer_amount")
+    .select("id, thread_id, sender_id")
     .eq("id", messageId)
     .eq("thread_id", threadId)
     .maybeSingle();
@@ -124,88 +113,19 @@ Deno.serve(async (req) => {
     return json({ success: false, error: "message_sender_mismatch" }, 403);
   }
 
-  const recipientId = senderId === buyerId ? sellerId : buyerId;
-
-  const { data: senderCard } = await adminClient
-    .from("public_seller_cards")
-    .select("name")
-    .eq("id", senderId)
-    .maybeSingle();
-
-  const { data: tokens, error: tokenError } = await adminClient
-    .from("push_tokens")
-    .select("token")
-    .eq("user_id", recipientId)
-    .eq("enabled", true);
-
-  if (tokenError) return json({ success: false, error: "token_lookup_failed" }, 500);
-
-  const registrationTokens = (tokens ?? [])
-    .map((row) => String(row.token ?? "").trim())
-    .filter((value) => value.length > 0);
-
-  if (registrationTokens.length === 0) {
-    return json({
-      success: true,
-      sent: 0,
-      recipient_id: recipientId,
-      reason: "no_enabled_fcm_tokens",
-    });
-  }
-
-  const senderName = String(senderCard?.name ?? "مستخدم PhoneK");
-  const type = String(message.type ?? "text");
-  const offerAmount = Number(message.offer_amount ?? 0);
-  const notificationBody =
-    type === "offer" && offerAmount > 0
-      ? `أرسل لك عرضاً بقيمة ${offerAmount} جنيه`
-      : String(message.text ?? "").trim() || "أرسل لك رسالة جديدة";
-
-  const { accessToken, projectId } = await getFirebaseAccessToken();
-  let sent = 0;
-  let failed = 0;
-
-  for (const registrationToken of registrationTokens) {
-    const response = await fetch(
-      `https://fcm.googleapis.com/v1/projects/${projectId}/messages:send`,
-      {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${accessToken}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          message: {
-            token: registrationToken,
-            notification: {
-              title: `رسالة من ${senderName}`,
-              body: notificationBody,
-            },
-            data: {
-              thread_id: threadId,
-              message_id: messageId,
-              type,
-            },
-            android: {
-              priority: "high",
-              notification: {
-                channel_id: "phonek_alerts_v2",
-              },
-            },
-          },
-        }),
-      },
-    );
-
-    if (response.ok) sent++;
-    else failed++;
-  }
+  // The AFTER INSERT trigger has already created one durable outbox row per
+  // enabled recipient device in the same database transaction as the message.
+  // Actual FCM delivery is performed by process-push-notification-queue.
+  console.log(JSON.stringify({
+    event: "phonek_push_job_accepted",
+    request_id: requestId,
+    message_id: messageId,
+  }));
 
   return json({
     success: true,
-    sent,
-    failed,
-    recipient_id: recipientId,
+    queued: true,
     message_id: messageId,
-  });
+    request_id: requestId,
+  }, 202);
 });

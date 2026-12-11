@@ -3,6 +3,9 @@ import org.gradle.api.file.Directory
 allprojects {
     repositories {
         google()
+        // Flutter engine artifacts are hosted on Google's Flutter Maven repository.
+        // Keep it ahead of Maven Central to avoid Central rate limits for io.flutter artifacts.
+        maven { url = uri("https://storage.googleapis.com/download.flutter.io") }
         mavenCentral()
     }
 }

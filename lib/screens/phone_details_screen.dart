@@ -313,7 +313,7 @@ class _PhoneDetailsScreenState extends State<PhoneDetailsScreen> {
                 if (image != null) {
                   final uid = context.read<AppState>().currentUser!.id;
                   final path = uid + '/swap_' + DateTime.now().millisecondsSinceEpoch.toString() + '.jpg';
-                  await Supabase.instance.client.storage.from('listing-images').uploadBinary(path, await image!.readAsBytes(), fileOptions: const FileOptions(upsert: false, contentType: 'image/jpeg'));
+                  await Supabase.instance.client.storage.from('listing-images').uploadBinary(path, await image!.readAsBytes(), fileOptions: const FileOptions(upsert: false, contentType: 'image/jpeg', cacheControl: '31536000'));
                   url = Supabase.instance.client.storage.from('listing-images').getPublicUrl(path);
                 }
                 await context.read<AppState>().sendSwap(listing: listing, model: model.text.trim(), condition: condition, diffAmount: amount, diffDirection: direction, imageUrl: url);

@@ -8,8 +8,25 @@ build/
 android/local.properties
 android/key.properties
 *.jks
+*.keystore
+*.p12
+*.pfx
+*.pem
 ios/Flutter/Generated.xcconfig
 ios/Runner/GeneratedPluginRegistrant.*
 google-services.json
 GoogleService-Info.plist
 firebase_options.dart
+
+# Secrets and local environment files
+.env
+.env.*
+!.env.example
+!.env.template
+!.env.*.example
+
+# Local deployment and browser-test artifacts
+.vercel/
+node_modules/
+playwright-report/
+test-results/

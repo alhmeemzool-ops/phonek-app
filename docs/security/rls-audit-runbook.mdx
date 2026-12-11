@@ -1,0 +1,27 @@
+---
+title: "RLS and database security audit"
+description: "Run the full-schema RLS and privileged-function audit in staging."
+---
+
+# RLS and database security audit
+
+Run the SQL audit in supabase/tests/security_rls_audit.sql against the complete staging database after all migrations have been applied.
+
+The audit fails immediately if any ordinary or partitioned table in the exposed public schema has row-level security disabled. It also prints diagnostic result sets for:
+
+- SECURITY DEFINER functions callable by anon.
+- SECURITY DEFINER functions without an explicit search_path.
+- Exposed views without security_invoker=true.
+- RLS-enabled tables without policies (default-deny tables may be intentional, but must be reviewed).
+
+Do not blindly change every diagnostic. Review each function/view against the real access model, then add a narrowly scoped migration and a regression test. Never add SECURITY DEFINER merely to make a permission error disappear.
+
+For each user-owned table, run cross-account tests with two ordinary accounts:
+1. Account A can read and update its own rows.
+2. Account B cannot read, update, delete or reassign A's rows by changing IDs in requests.
+3. A non-admin cannot call admin-only RPCs or change role/status fields.
+4. Chat participants can access only their own thread and messages.
+5. Verification documents and private chat media cannot be read by unrelated users.
+6. Public listing and seller-card projections contain no private phone/contact or verification data.
+
+Supabase advisors and these live tests must be run against an active staging project. The isolated PostgreSQL fixture is not evidence that production RLS is correct.

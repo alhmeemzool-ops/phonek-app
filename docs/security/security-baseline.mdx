@@ -1,0 +1,60 @@
+---
+title: "Security baseline"
+description: "Secrets, API keys, validation, rate limits and Supabase row-level security."
+---
+
+# PhoneK security baseline
+
+## 1. Secrets and environment files
+
+- Local .env files are ignored by Git; only sanitized .env.example templates may be committed.
+- Gitleaks scans the complete Git history in CI. A finding is treated as exposed until investigated.
+- If a real credential was committed, remove it from active use and rotate it at the provider. Deleting the line or rewriting Git history does not make the old credential safe.
+- Never put SUPABASE_SERVICE_ROLE_KEY, Supabase secret keys, Firebase service-account private keys, WhatsApp access tokens, signing passwords or private keystores in Flutter assets, Dart source, public build variables or Git.
+- The Supabase publishable key may be present in a client app; it is not an authorization boundary. RLS and server-side authorization remain mandatory.
+- Configure PHONEK_ALLOWED_ORIGINS as a comma-separated allowlist of exact HTTPS web origins for the OTP Edge Function. Native app calls without an Origin header remain supported. Browser origins are denied when absent from the allowlist.
+
+## 2. API keys
+
+Maintain an inventory with owner, purpose, environment, privilege, rotation date and emergency-revocation steps. Use separate development, staging and production credentials. Give server keys the minimum required permissions. Rotate keys after suspected exposure and verify that the old key is rejected.
+
+## 3. Validation
+
+Validate every untrusted value at the server boundary:
+- Require the expected HTTP method and content type.
+- Reject malformed JSON, oversized bodies, missing fields and unknown enum values.
+- Validate UUIDs, phone numbers, lengths, ranges and allowed state transitions.
+- Derive actor identity from the verified JWT, never from a caller-supplied user ID.
+- Re-check ownership and business rules inside the database transaction or trusted Edge Function.
+- Return stable error codes without exposing SQL, stack traces, tokens or whether a private account exists.
+
+Client-side validation improves usability but never replaces server-side validation.
+
+## 4. Rate limiting
+
+The OTP function now uses atomic database-backed quotas for sends per trusted Cloudflare client IP, per phone per hour and per-phone resend cooldown; verification has separate per-IP and per-phone quotas. Apply independent atomic quotas to sign-in, sign-up, password recovery, seller-contact lookup, chat creation, offer/swap actions and expensive search endpoints. Use trusted gateway-derived client identity only when the deployment proxy is verified to overwrite the header; the OTP IP quota is disabled unless `PHONEK_TRUST_CF_CONNECTING_IP=true` is explicitly configured. Do not trust an arbitrary caller-provided forwarding header as the sole identity. Combine per-account, per-IP and per-resource limits, with cooldowns and abuse monitoring. A rate limit must be concurrency-safe in Postgres or a dedicated shared limiter; in-memory counters in an Edge Function are not sufficient.
+
+## 5. Supabase RLS and database authorization
+
+- Enable RLS on every table in an exposed schema, especially public.
+- Write policies for the actual ownership/participant model; TO authenticated alone does not prevent IDOR/BOLA.
+- UPDATE policies need both USING and WITH CHECK so ownership cannot be reassigned.
+- Never use user-editable user_metadata for authorization. Use trusted server-controlled claims or database roles.
+- Views must use security_invoker = true where appropriate, or be kept out of exposed schemas with access revoked.
+- Keep SECURITY DEFINER functions in a non-exposed schema when possible, set a safe search_path, validate auth.uid() in the function body and explicitly revoke default PUBLIC execute grants.
+- Review Storage policies separately for public listing images, private chat media and verification documents.
+- Test with at least two ordinary users and an admin: owner access succeeds, cross-user reads/writes fail, and admin-only actions fail for non-admins.
+
+## 6. Authentication and sessions
+
+Verify JWTs server-side. Do not trust user IDs or roles from request bodies. Account deletion, password changes and privilege changes must consider existing sessions and token lifetime. OTP verification must be single-use, expire quickly, have bounded attempts and prevent concurrent replay.
+
+## 7. Required proof before production
+
+- Gitleaks history scan is clean or every finding is proven non-secret and documented.
+- CodeQL and dependency/configuration scans have no unresolved high/critical findings.
+- RLS cross-account tests pass.
+- Rate-limit tests include concurrent requests and attempts to spoof client identity.
+- Edge Function tests cover invalid JWT, wrong owner, malformed payload, replay and provider failure.
+- Supabase Security and Performance Advisors are reviewed on the target project.
+- Secrets are configured in the target environment, never copied into source code.

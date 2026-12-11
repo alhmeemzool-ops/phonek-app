@@ -25,7 +25,7 @@ class AddPhoneScreen extends StatelessWidget {
         await client.storage.from('listing-images').uploadBinary(
           path,
           await image.readAsBytes(),
-          fileOptions: FileOptions(contentType: _contentTypeFor(image.name), upsert: false),
+          fileOptions: FileOptions(contentType: _contentTypeFor(image.name), cacheControl: '31536000', upsert: false),
         );
         uploadedPaths.add(path);
         imageUrls.add(client.storage.from('listing-images').getPublicUrl(path));

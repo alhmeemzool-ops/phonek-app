@@ -1,0 +1,126 @@
+name: PhoneK Security Gates
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches:
+      - main
+      - 'architecture/**'
+  workflow_dispatch:
+  schedule:
+    - cron: '23 4 * * 1'
+
+permissions:
+  contents: read
+  pull-requests: read
+  security-events: write
+
+concurrency:
+  group: phonek-security-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  secret-scan:
+    name: Secret scanning (full Git history)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Scan repository and Git history with Gitleaks
+        uses: gitleaks/gitleaks-action@v2.3.9
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITLEAKS_ENABLE_SUMMARY: true
+
+  codeql:
+    name: CodeQL (Supabase TypeScript)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Initialize CodeQL
+        uses: github/codeql-action/init@v3
+        with:
+          languages: javascript-typescript
+          build-mode: none
+      - name: Analyze TypeScript Edge Functions
+        uses: github/codeql-action/analyze@v3
+        with:
+          category: "/language:javascript-typescript"
+
+  dependency-and-config-scan:
+    name: Dependency and configuration vulnerability scan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Scan dependencies and repository configuration
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          scan-type: fs
+          scan-ref: .
+          scanners: vuln,misconfig
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: '1'
+          format: table
+
+  edge-function-checks:
+    name: Supabase Edge Function type checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Type-check every Edge Function
+        shell: bash
+        run: |
+          set -euo pipefail
+          while IFS= read -r file; do
+            echo "Checking $file"
+            deno check "$file"
+          done < <(find supabase/functions -name '*.ts' -type f | sort)
+
+  otp-sql-tests:
+    name: OTP atomicity, quotas and permissions (PostgreSQL)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: phonek_otp_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d phonek_otp_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+      - name: Create OTP test schema
+        env:
+          DATABASE_URL: postgres://postgres:postgres@localhost:5432/phonek_otp_test
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/fixtures/otp_security_schema.sql
+      - name: Apply historical OTP schema and new hardening migration
+        env:
+          DATABASE_URL: postgres://postgres:postgres@localhost:5432/phonek_otp_test
+        run: |
+          psql "$DATABASE_URL" -1 -v ON_ERROR_STOP=1 -f supabase/migrations/004_phone_otp.sql
+          psql "$DATABASE_URL" -1 -v ON_ERROR_STOP=1 -f supabase/migrations/202612100004_otp_security_atomicity.sql
+      - name: Verify OTP replay, lockout and permission behavior
+        env:
+          DATABASE_URL: postgres://postgres:postgres@localhost:5432/phonek_otp_test
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/otp_security_behavior.sql
+      - name: Verify rate limit under 24 concurrent requests
+        env:
+          DATABASE_URL: postgres://postgres:postgres@localhost:5432/phonek_otp_test
+        run: bash supabase/tests/otp_security_concurrency.sh

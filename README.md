@@ -85,6 +85,15 @@ version: 1.0.87+87
 
 > ملاحظة: لم يتم إجراء إعادة ترتيب بأثر رجعي لملفات migrations القديمة حتى لا تنكسر قاعدة Supabase القائمة.
 
+## بوابات الأمان والهندسة
+
+- ملفات البيئة المحلية والأسرار مستثناة من Git، مع Gitleaks لفحص المستودع وتاريخه الكامل.
+- GitHub Actions يشغّل CodeQL لدوال Supabase TypeScript، وTrivy لفحص الاعتماديات والإعدادات، وDeno type-check لكل Edge Functions.
+- توجد اختبارات Playwright لمتصفح Flutter Web واختبارات PostgreSQL منفصلة لحصص OTP الذرية ومنع إعادة استخدام الرمز.
+- وثائق المطور موجودة في docs/ ومهيأة لـ Mintlify، ومواصفات العمل وقوالب التخطيط في .specify/.
+- نشر Vercel اختياري لنسخة Web فقط، ويتطلب VERCEL_TOKEN وVERCEL_ORG_ID وVERCEL_PROJECT_ID.
+- دالة OTP تتطلب PHONEK_ALLOWED_ORIGINS كقائمة origins مسموحة عند استخدامها من المتصفح؛ استدعاءات تطبيق Android دون Origin لا تتأثر.
+
 ## الأمان
 
 - RLS هو خط الدفاع الأساسي لبيانات المستخدم.

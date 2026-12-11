@@ -1,0 +1,23 @@
+---
+title: "Security and engineering controls from the reference images"
+description: "How each requested reference is applied to PhoneK."
+---
+
+# Required controls
+
+| Reference | PhoneK implementation | Proof required |
+|---|---|---|
+| GitHub Spec Kit | Specifications, constitution, implementation plan and task templates under .specify | Each substantial feature/security PR links its spec, plan and acceptance tests |
+| Documentation | Mintlify developer handbook configured by docs.json | Docs build and pages reviewed; operational docs match deployed behavior |
+| Supabase | Auth, Postgres, RLS, Storage, Realtime and Edge Functions | Migration checks, two-account negative tests, advisors and staging verification |
+| Playwright MCP / Playwright | Playwright browser E2E suite; MCP remains an optional agent-operated exploration tool | CI browser run, traces/screenshots on failure, user journey tests added after exploration |
+| Vercel | Optional Flutter Web preview and production deployment | Vercel preview URL and production deployment result; does not replace APK release |
+| .env protection | Ignore local environment files and scan full Git history with Gitleaks | Clean scan or documented rotation/false-positive resolution |
+| Rate limiting | Atomic server-side quotas per account, trusted IP and resource; OTP send/verify quotas and resend cooldown are implemented in the OTP Edge Function and Postgres | Parallel request tests, retry-after behavior and spoofed-header tests |
+| Validation | OTP endpoint now enforces JSON content type, a 4 KiB body limit, typed fields, phone normalization and six-digit code validation; broader endpoints remain to be audited | Negative tests for malformed, oversized, unauthorized and invalid-state requests |
+| RLS | Row-level policies for every exposed table and private storage object, plus a full-schema SQL audit | Owner succeeds; unrelated account fails; admin-only actions fail for ordinary users; security audit diagnostics are reviewed |
+| API keys | Public client key only in Flutter; privileged keys stored as Supabase/GitHub secrets | Secret scan, key inventory, rotation test and no privileged key in APK/web bundle |
+
+## Important scope distinction
+
+Vercel is for PhoneK's web build; Android APK distribution remains in the existing Quick APK and Full Release workflows. Playwright MCP is an agent tool, not an APK feature. Supabase is the live backend and cannot be considered complete until the linked project is active and staging/production checks pass.
