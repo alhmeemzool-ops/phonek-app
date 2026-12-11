@@ -51,6 +51,7 @@ class AppState extends ChangeNotifier {
     }
 
     unawaited(_loadDataSaver());
+    unawaited(_loadThemePreference());
     unawaited(_initConnectivity());
     unawaited(loadListings());
   }
@@ -68,6 +69,7 @@ class AppState extends ChangeNotifier {
   String? _userName;
   bool _isLoadingListings = false;
   bool _dataSaver = false;
+  bool _isDarkMode = true;
   bool _offline = false;
   List<PhoneListing> _recentOfflineListings = [];
   StreamSubscription<List<ConnectivityResult>>? _connectivitySubscription;
@@ -100,6 +102,20 @@ class AppState extends ChangeNotifier {
   bool get isAdmin => _isAdmin;
   bool get isShopOwner => _isShopOwner;
   bool get dataSaverEnabled => _dataSaver;
+  bool get isDarkMode => _isDarkMode;
+
+  Future<void> _loadThemePreference() async {
+    final prefs = await SharedPreferences.getInstance();
+    _isDarkMode = prefs.getBool('phonek_dark_mode') ?? true;
+    notifyListeners();
+  }
+
+  Future<void> setDarkMode(bool enabled) async {
+    _isDarkMode = enabled;
+    notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('phonek_dark_mode', enabled);
+  }
   bool get isOffline => _offline;
   List<PhoneListing> get recentOfflineListings => List.unmodifiable(_recentOfflineListings);
 
