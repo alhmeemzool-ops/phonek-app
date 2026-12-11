@@ -1,15 +1,15 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-/// Provisions the configured PhoneK admin as a real store after authentication.
-/// It is idempotent: existing listings are preserved and only enough demo
-/// catalog entries are added to reach six when the store is empty/short.
+/// Provisions a store profile for the signed-in user.
+/// Callers must verify admin access server-side (is_admin RPC) before invoking
+/// this helper; it deliberately performs no client-side identity check.
+/// It is idempotent: existing listings are preserved and demo catalog entries
+/// are only added when the store has no listings yet.
 class AdminStoreProvisioner {
-  static const adminEmail = 'alhmeemzool@gmail.com';
-
   static Future<void> ensure() async {
     final client = Supabase.instance.client;
     final user = client.auth.currentUser;
-    if (user == null || user.email?.toLowerCase() != adminEmail) return;
+    if (user == null) return;
 
     await client.from('profiles').update({
       'is_shop': true,
@@ -27,7 +27,7 @@ class AdminStoreProvisioner {
 
     final rows = await client.from('listings').select('id').eq('seller_id', user.id);
     final count = (rows as List).length;
-    if (count >= 6) return;
+    if (count > 0) return;
 
     final catalog = <Map<String, dynamic>>[
       {'title':'iPhone 15 Pro Max — 256GB','brand':'iPhone','price':620000,'storage':'256GB','ram':'8GB','condition':'excellent','warranty':'store_warranty','description':'جهاز نظيف مع كرتونة وفاتورة وضمان متجر PhoneK.','featured':true},
