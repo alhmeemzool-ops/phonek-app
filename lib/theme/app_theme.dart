@@ -95,4 +95,75 @@ class AppTheme {
       dividerColor: Colors.white12,
     );
   }
+
+
+  static ThemeData get light {
+    return dark.copyWith(
+      brightness: Brightness.light,
+      scaffoldBackgroundColor: Colors.white,
+      primaryColor: AppColors.goldDark,
+      colorScheme: const ColorScheme.light(
+        primary: AppColors.goldDark,
+        secondary: AppColors.goldDark,
+        surface: Color(0xFFF7F7F7),
+        error: AppColors.danger,
+        onPrimary: Colors.black,
+        onSecondary: Colors.black,
+        onSurface: Color(0xFF202020),
+      ),
+      appBarTheme: const AppBarTheme(
+        backgroundColor: Colors.white,
+        foregroundColor: Color(0xFF202020),
+        elevation: 0,
+        centerTitle: true,
+        titleTextStyle: TextStyle(color: Color(0xFF202020), fontWeight: FontWeight.bold, fontSize: 18),
+        iconTheme: IconThemeData(color: AppColors.goldDark),
+      ),
+      cardTheme: CardThemeData(
+        color: const Color(0xFFF7F7F7),
+        elevation: 1,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+      ),
+      bottomNavigationBarTheme: const BottomNavigationBarThemeData(
+        backgroundColor: Colors.white,
+        selectedItemColor: AppColors.goldDark,
+        unselectedItemColor: Color(0xFF777777),
+        type: BottomNavigationBarType.fixed,
+        showUnselectedLabels: true,
+      ),
+      inputDecorationTheme: InputDecorationTheme(
+        filled: true,
+        fillColor: const Color(0xFFF1F1F1),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+        hintStyle: const TextStyle(color: Color(0xFF777777)),
+      ),
+      elevatedButtonTheme: ElevatedButtonThemeData(
+        style: ElevatedButton.styleFrom(
+          backgroundColor: AppColors.gold,
+          foregroundColor: Colors.black,
+          padding: const EdgeInsets.symmetric(vertical: 14),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          textStyle: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+        ),
+      ),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: OutlinedButton.styleFrom(foregroundColor: AppColors.goldDark, side: const BorderSide(color: AppColors.goldDark)),
+      ),
+      chipTheme: ChipThemeData(
+        backgroundColor: const Color(0xFFF1F1F1),
+        selectedColor: AppColors.gold,
+        labelStyle: const TextStyle(color: Color(0xFF202020), fontSize: 13),
+        secondaryLabelStyle: const TextStyle(color: Colors.black, fontSize: 13),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      ),
+      snackBarTheme: SnackBarThemeData(
+        backgroundColor: const Color(0xFF303030),
+        contentTextStyle: const TextStyle(color: Colors.white),
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+      ),
+      dividerColor: const Color(0xFFE0E0E0),
+    );
+  }
 }
