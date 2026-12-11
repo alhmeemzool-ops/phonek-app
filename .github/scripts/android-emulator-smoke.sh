@@ -10,6 +10,8 @@ adb wait-for-device
 adb shell getprop ro.build.version.release
 adb shell getprop ro.build.version.sdk
 adb install -r "$APK"
+# Ignore emulator boot and previous-process errors; inspect only this launch.
+adb logcat -c
 adb shell am force-stop "$PACKAGE"
 adb shell monkey -p "$PACKAGE" 1
 sleep 35
