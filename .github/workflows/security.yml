@@ -85,7 +85,7 @@ jobs:
 
   otp-sql-tests:
     name: OTP atomicity, quotas and permissions (PostgreSQL)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     services:
       postgres:
         image: postgres:17
