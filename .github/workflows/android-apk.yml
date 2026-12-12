@@ -153,7 +153,7 @@ jobs:
         run: flutter build apk --release --target-platform android-arm,android-arm64 --no-pub --build-name=${{ steps.version.outputs.version_name }} --build-number=${{ steps.version.outputs.version_code }} --dart-define=PHONEK_BUILD_NUMBER=${{ steps.version.outputs.version_code }}
 
       - name: Upload APK
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: phonek-quick-release-apk-${{ steps.version.outputs.version_name }}-${{ steps.version.outputs.version_code }}
           path: build/app/outputs/flutter-apk/app-release.apk
