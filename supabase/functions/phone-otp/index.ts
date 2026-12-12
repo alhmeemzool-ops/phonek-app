@@ -91,11 +91,18 @@ async function logLogin(userId: string | null, phoneE164: string, success: boole
 
 async function notifyAdminsOfNewUser(phoneE164: string, userId: string) {
   try {
-    const projectId = Deno.env.get('FIREBASE_PROJECT_ID');
-    const clientEmail = Deno.env.get('FIREBASE_CLIENT_EMAIL');
-    const privateKey = Deno.env.get('FIREBASE_PRIVATE_KEY')?.replace(/\\n/g, '\n');
+    // Reuse the exact Firebase secret already used by PhoneK's active push function.
+    const rawService = Deno.env.get('FIREBASE_SERVICE_ACCOUNT_JSON');
+    if (!rawService) {
+      console.error('New-user push skipped: Firebase service account secret missing');
+      return;
+    }
+    const service = JSON.parse(rawService);
+    const projectId = String(service.project_id ?? '');
+    const clientEmail = String(service.client_email ?? '');
+    const privateKey = String(service.private_key ?? '').replace(/\\n/g, '\n');
     if (!projectId || !clientEmail || !privateKey) {
-      console.error('New-user push skipped: Firebase credentials missing');
+      console.error('New-user push skipped: Firebase service account incomplete');
       return;
     }
 
