@@ -15,6 +15,9 @@ import '../services/notification_service.dart';
 class AppState extends ChangeNotifier {
   AppState() {
     _authSubscription = Supabase.instance.client.auth.onAuthStateChange.listen((data) {
+      if (data.event == AuthChangeEvent.signedIn && data.session != null) {
+        unawaited(_notifyFirstLoginIfNew());
+      }
       _session = data.session;
       if (_session == null) {
         _userName = null;
@@ -851,6 +854,14 @@ class AppState extends ChangeNotifier {
         return ListingStatus.pendingReview;
       default:
         return ListingStatus.active;
+    }
+  }
+
+  Future<void> _notifyFirstLoginIfNew() async {
+    try {
+      await Supabase.instance.client.functions.invoke('admin-notify-new-user');
+    } catch (error) {
+      debugPrint('PhoneK new-user admin notification check failed: $error');
     }
   }
 
