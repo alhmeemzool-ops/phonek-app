@@ -187,7 +187,7 @@ class _AdminOperationsMonitorScreenState extends State<AdminOperationsMonitorScr
       return Card(child: ListTile(
         leading: Icon(r['is_new_user'] == true ? Icons.person_add_alt_1 : (success ? Icons.verified_user_outlined : Icons.error_outline), color: !success ? Colors.redAccent : (r['is_new_user'] == true ? Colors.green : null)),
         title: Text(r['phone_e164']?.toString() ?? 'مستخدم'),
-        subtitle: Text('${r['is_new_user'] == true ? 'حساب جديد' : 'حساب موجود'} • ${r['method'] ?? 'other'} • ${success ? 'ناجح' : 'فشل'}\n${_time(r['created_at'])}'),
+        subtitle: Text('${!success ? 'محاولة دخول' : (r['is_new_user'] == true ? 'حساب جديد' : 'حساب موجود')} • ${r['method'] ?? 'other'} • ${success ? 'ناجح' : 'فشل'}\n${_time(r['created_at'])}'),
         isThreeLine: true,
         trailing: success ? null : const Text('تنبيه', style: TextStyle(color: Colors.redAccent, fontSize: 11)),
       ));
