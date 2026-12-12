@@ -1,9 +1,13 @@
 name: Quick Android APK
-# Deliberately manual: ordinary pushes must not create and publish a new app release.
-# Run this workflow only when a tested update is intentionally ready for distribution.
-
+# APK builds are requested by updating .github/phonek-build-request.txt.
+# The manifest commit made by this workflow is excluded to prevent build loops.
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - ".github/phonek-build-request.txt"
 
 permissions:
   contents: write
