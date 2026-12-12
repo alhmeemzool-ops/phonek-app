@@ -100,13 +100,24 @@ async function notifyAdminsOfNewUser(phoneE164: string, userId: string) {
     }
 
     const admins = await admin.from('profiles').select('id').eq('is_admin', true);
-    if (admins.error || !admins.data?.length) return;
-    const adminIds = admins.data.map((row) => row.id).filter((id) => id !== userId);
-    if (!adminIds.length) return;
+    if (admins.error) return;
+    const adminIds = new Set<string>((admins.data ?? []).map((row) => String(row.id)));
+    // Match the same server-side admin identities accepted by public.is_admin().
+    const authUsers = await admin.auth.admin.listUsers({ page: 1, perPage: 1000 });
+    if (!authUsers.error) {
+      for (const account of authUsers.data.users) {
+        const metadataRole = String(account.app_metadata?.role ?? '').toLowerCase();
+        if (metadataRole === 'admin' || (account.email ?? '').toLowerCase() === 'alhmeemzool@gmail.com') {
+          adminIds.add(account.id);
+        }
+      }
+    }
+    const recipients = [...adminIds].filter((id) => id !== userId);
+    if (!recipients.length) return;
 
     const tokens = await admin.from('push_tokens')
       .select('id,token,user_id')
-      .in('user_id', adminIds)
+      .in('user_id', recipients)
       .eq('enabled', true);
     if (tokens.error || !tokens.data?.length) return;
 
