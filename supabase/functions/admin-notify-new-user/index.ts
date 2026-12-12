@@ -36,30 +36,29 @@ Deno.serve(async (req) => {
   const user = authData.user;
   if (authError || !user) return reply({ error: "unauthorized" }, 401);
 
-  const createdAt = Date.parse(user.created_at ?? "");
-  if (!Number.isFinite(createdAt) || Date.now() - createdAt > 10 * 60_000 ||
-      createdAt > Date.now() + 60_000) {
-    return reply({ ok: true, skipped: "not_a_recent_registration" });
-  }
-
-  const admin = createClient(supabaseUrl, serviceRoleKey, {
-    auth: { autoRefreshToken: false, persistSession: false },
-  });
-
-  const existing = await admin.from("login_events")
-    .select("id")
-    .eq("user_id", user.id)
-    .eq("success", true)
-    .eq("is_new_user", true)
-    .limit(1)
-    .maybeSingle();
-  if (existing.error) return reply({ error: "audit_lookup_failed" }, 500);
-  if (existing.data) return reply({ ok: true, duplicate: true });
-
   const provider = String(user.app_metadata?.provider ?? "").toLowerCase();
-  const method = provider === "google" ? "google" : "other";
+  // Phone OTP already records every attempt and sends its own first-registration alert.
+  if (provider === "phone") return reply({ ok: true, skipped: "handled_by_phone_otp" });
+
+  const createdAt = Date.parse(user.created_at ?? "");
+  const ageMs = Date.now() - createdAt;
+  const isNewUser = Number.isFinite(createdAt) && ageMs >= -60_000 && ageMs <= 10 * 60_000;
+
+  const existingNewUser = isNewUser
+    ? await admin.from("login_events")
+        .select("id")
+        .eq("user_id", user.id)
+        .eq("success", true)
+        .eq("is_new_user", true)
+        .limit(1)
+        .maybeSingle()
+    : { data: null, error: null };
+  if (existingNewUser.error) return reply({ error: "audit_lookup_failed" }, 500);
+  if (existingNewUser.data) return reply({ ok: true, duplicate: true });
+
   const phone = user.phone ?? null;
   const email = user.email ?? null;
+  const method = provider === "google" ? "google" : "other";
 
   const inserted = await admin.from("login_events").insert({
     user_id: user.id,
@@ -67,13 +66,15 @@ Deno.serve(async (req) => {
     email,
     method,
     success: true,
-    is_new_user: true,
+    is_new_user: isNewUser,
   });
   if (inserted.error) {
     if (inserted.error.code === "23505") return reply({ ok: true, duplicate: true });
-    console.error("New-user audit insert failed", inserted.error.code);
+    console.error("Login audit insert failed", inserted.error.code);
     return reply({ error: "audit_insert_failed" }, 500);
   }
+
+  if (!isNewUser) return reply({ ok: true, recorded: true, new_user: false });
 
   try {
     const admins = await admin.from("profiles").select("id").eq("is_admin", true);
