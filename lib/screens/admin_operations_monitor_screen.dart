@@ -57,7 +57,7 @@ class _AdminOperationsMonitorScreenState extends State<AdminOperationsMonitorScr
     try {
       final cutoff = DateTime.now().toUtc().subtract(const Duration(hours: 24)).toIso8601String();
       final logins = await _queryRows(
-        client.from('login_events').select('id,user_id,phone_e164,method,success,created_at').order('created_at', ascending: false).limit(50),
+        client.from('login_events').select('id,user_id,phone_e164,method,success,is_new_user,created_at').order('created_at', ascending: false).limit(50),
         'تسجيلات الدخول',
       );
       final listings = await _queryRows(
@@ -185,9 +185,9 @@ class _AdminOperationsMonitorScreenState extends State<AdminOperationsMonitorScr
     return Column(children: _logins.map((r) {
       final success = r['success'] == true;
       return Card(child: ListTile(
-        leading: Icon(success ? Icons.verified_user_outlined : Icons.error_outline, color: success ? null : Colors.redAccent),
+        leading: Icon(r['is_new_user'] == true ? Icons.person_add_alt_1 : (success ? Icons.verified_user_outlined : Icons.error_outline), color: !success ? Colors.redAccent : (r['is_new_user'] == true ? Colors.green : null)),
         title: Text(r['phone_e164']?.toString() ?? 'مستخدم'),
-        subtitle: Text('${r['method'] ?? 'other'} • ${success ? 'ناجح' : 'فشل'}\n${_time(r['created_at'])}'),
+        subtitle: Text('${r['is_new_user'] == true ? 'حساب جديد' : 'حساب موجود'} • ${r['method'] ?? 'other'} • ${success ? 'ناجح' : 'فشل'}\n${_time(r['created_at'])}'),
         isThreeLine: true,
         trailing: success ? null : const Text('تنبيه', style: TextStyle(color: Colors.redAccent, fontSize: 11)),
       ));
