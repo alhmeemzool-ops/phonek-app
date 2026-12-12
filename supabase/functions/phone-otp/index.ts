@@ -1,4 +1,5 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.57.0';
+import { importPKCS8, SignJWT } from 'npm:jose@5.10.0';
 
 const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
@@ -76,14 +77,96 @@ const admin = createClient(
   { auth: { autoRefreshToken: false, persistSession: false } },
 );
 
-async function logLogin(userId: string | null, phoneE164: string, success: boolean) {
+async function logLogin(userId: string | null, phoneE164: string, success: boolean, isNewUser = false) {
   const result = await admin.from('login_events').insert({
     user_id: userId,
     phone_e164: phoneE164,
     method: 'whatsapp_otp',
     success,
+    is_new_user: isNewUser,
   });
   if (result.error) console.error('Login audit insert failed', result.error.code);
+}
+
+
+async function notifyAdminsOfNewUser(phoneE164: string, userId: string) {
+  try {
+    const projectId = Deno.env.get('FIREBASE_PROJECT_ID');
+    const clientEmail = Deno.env.get('FIREBASE_CLIENT_EMAIL');
+    const privateKey = Deno.env.get('FIREBASE_PRIVATE_KEY')?.replace(/\\n/g, '\n');
+    if (!projectId || !clientEmail || !privateKey) {
+      console.error('New-user push skipped: Firebase credentials missing');
+      return;
+    }
+
+    const admins = await admin.from('profiles').select('id').eq('is_admin', true);
+    if (admins.error || !admins.data?.length) return;
+    const adminIds = admins.data.map((row) => row.id).filter((id) => id !== userId);
+    if (!adminIds.length) return;
+
+    const tokens = await admin.from('push_tokens')
+      .select('id,token,user_id')
+      .in('user_id', adminIds)
+      .eq('enabled', true);
+    if (tokens.error || !tokens.data?.length) return;
+
+    const now = Math.floor(Date.now() / 1000);
+    const key = await importPKCS8(privateKey, 'RS256');
+    const assertion = await new SignJWT({
+      scope: 'https://www.googleapis.com/auth/firebase.messaging',
+    }).setProtectedHeader({ alg: 'RS256', typ: 'JWT' })
+      .setIssuer(clientEmail).setSubject(clientEmail)
+      .setAudience('https://oauth2.googleapis.com/token')
+      .setIssuedAt(now).setExpirationTime(now + 3600).sign(key);
+
+    const oauth = await fetch('https://oauth2.googleapis.com/token', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      signal: AbortSignal.timeout(10000),
+      body: new URLSearchParams({
+        grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer',
+        assertion,
+      }),
+    });
+    const oauthBody = await oauth.json();
+    if (!oauth.ok || !oauthBody.access_token) throw new Error('Firebase OAuth failed');
+
+    const results = await Promise.allSettled(tokens.data.map(async (row) => {
+      const response = await fetch(
+        `https://fcm.googleapis.com/v1/projects/${projectId}/messages:send`,
+        {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${oauthBody.access_token}`,
+            'Content-Type': 'application/json',
+          },
+          signal: AbortSignal.timeout(10000),
+          body: JSON.stringify({
+            message: {
+              token: row.token,
+              notification: {
+                title: 'مستخدم جديد في PhoneK',
+                body: `تم تسجيل حساب جديد بالرقم ${phoneE164}`,
+              },
+              data: { type: 'new_user_registration', user_id: userId },
+              android: { priority: 'high', notification: { channel_id: 'phonek_alerts_v2' } },
+            },
+          }),
+        },
+      );
+      if (!response.ok) {
+        const details = await response.json().catch(() => ({}));
+        if (details?.error?.details?.some((item: Record<string, unknown>) => item?.errorCode === 'UNREGISTERED')) {
+          await admin.from('push_tokens').update({ enabled: false }).eq('id', row.id);
+        }
+        throw new Error(`FCM send failed: ${response.status}`);
+      }
+    }));
+    const failures = results.filter((result) => result.status === 'rejected').length;
+    if (failures) console.error('Some admin new-user pushes failed', failures);
+  } catch (error) {
+    console.error('Admin new-user notification failed', error instanceof Error ? error.message : 'unknown');
+  }
 }
 
 async function consumeQuota(key: string, secret: string, windowSeconds: number, maxRequests: number) {
@@ -299,6 +382,7 @@ Deno.serve(async (req) => {
     const existingId = lookup.data as string | null;
     const temporaryPassword = `${crypto.randomUUID()}-${crypto.randomUUID()}`;
     let userId = existingId;
+    const isNewUser = !existingId;
 
     if (!existingId) {
       const created = await admin.auth.admin.createUser({ phone: phoneE164, password: temporaryPassword, phone_confirm: true });
@@ -324,7 +408,8 @@ Deno.serve(async (req) => {
       await logLogin(userId, phoneE164, false);
       return reply({ error: 'تم التحقق من الهاتف لكن تعذر إنشاء جلسة الدخول' }, 500);
     }
-    await logLogin(userId, phoneE164, true);
+    await logLogin(userId, phoneE164, true, isNewUser);
+    if (isNewUser) await notifyAdminsOfNewUser(phoneE164, userId);
     return reply({ ok: true, accessToken: session.access_token, refreshToken: session.refresh_token });
   } catch (error) {
     console.error('Phone OTP request failed', JSON.stringify({
