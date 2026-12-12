@@ -38,7 +38,9 @@ Deno.serve(async (req) => {
 
   const provider = String(user.app_metadata?.provider ?? "").toLowerCase();
   // Phone OTP already records every attempt and sends its own first-registration alert.
-  if (provider === "phone") return reply({ ok: true, skipped: "handled_by_phone_otp" });
+  if (provider === "phone" || (user.phone && provider !== "google")) {
+    return reply({ ok: true, skipped: "handled_by_phone_otp" });
+  }
 
   const createdAt = Date.parse(user.created_at ?? "");
   const ageMs = Date.now() - createdAt;
