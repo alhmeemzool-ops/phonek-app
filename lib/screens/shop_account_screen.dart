@@ -154,7 +154,7 @@ class _ShopAccountScreenState extends State<ShopAccountScreen> {
                   children: [
                     Row(
                       children: [
-                        const CircleAvatar(
+                        CircleAvatar(
                           radius: 28,
                           backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
                           child: Icon(Icons.storefront, color: Theme.of(context).colorScheme.primary),
