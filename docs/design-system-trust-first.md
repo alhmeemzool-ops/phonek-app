@@ -1,6 +1,6 @@
 # PhoneK — Trust First Design System
 
-Status: approved foundation; staged implementation.
+Status: implemented across the primary marketplace, listing, messaging, profile, and merchant flows; final CI and release review required.
 
 ## Product principles
 - Make listing condition, price, location, and seller context easy to evaluate.
@@ -55,7 +55,7 @@ Validate at widths 360 px, 390 px, and 768 px. The tablet breakpoint is 600 px; 
 Use actual backend values only. Seller badges must be backed by the merchant-level rules. Completed sales, views, and activity indicators must be sourced from real records. Hide unavailable metrics rather than fabricating them.
 
 ## Implementation note
-The theme and token layer are the first implementation slice. Screen-by-screen adoption must replace legacy hard-coded values with semantic tokens and test each affected screen before production release.
+The shared theme, tokens, and reusable components have been applied to the primary user journeys. Keep future screens on these semantic tokens; do not add one-off visual values. The CI suite and manual device review remain the release gate.
 
 
 ## Shared Flutter components
