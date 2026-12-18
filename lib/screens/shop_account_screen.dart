@@ -275,7 +275,7 @@ class _ShopAccountScreenState extends State<ShopAccountScreen> {
         children: [
           Text(value, style: const TextStyle(color: PhoneKColors.gold, fontWeight: FontWeight.w800, fontSize: 18)),
           const SizedBox(height: 3),
-          Text(label, style: const TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 11)),
+          Text(label, style: PhoneKTypography.helper.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant)),
         ],
       );
 
