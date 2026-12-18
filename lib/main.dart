@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -181,18 +183,36 @@ class _PhoneKUpdateGateState extends State<PhoneKUpdateGate>
     with WidgetsBindingObserver {
   bool _dialogShown = false;
   bool _checking = false;
+  bool _checkAgain = false;
+  StreamSubscription<AuthState>? _authSubscription;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     PhoneKUpdateService.cleanupStaleFiles();
+    // The first update check can run before the user signs in. Recheck as soon
+    // as Supabase confirms a login so the owner device can bind and receive
+    // the private update feed without reinstalling the APK.
+    _authSubscription = Supabase.instance.client.auth.onAuthStateChange.listen(
+      (state) {
+        if (state.event == AuthChangeEvent.signedIn) {
+          if (_checking) {
+            _checkAgain = true;
+          } else {
+            _dialogShown = false;
+            _checkForUpdate();
+          }
+        }
+      },
+    );
     WidgetsBinding.instance.addPostFrameCallback((_) => _checkForUpdate());
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _authSubscription?.cancel();
     super.dispose();
   }
 
@@ -227,6 +247,11 @@ class _PhoneKUpdateGateState extends State<PhoneKUpdateGate>
       debugPrint('PhoneK update gate error: $error');
     } finally {
       _checking = false;
+      if (_checkAgain && mounted) {
+        _checkAgain = false;
+        _dialogShown = false;
+        Future<void>.delayed(Duration.zero, _checkForUpdate);
+      }
     }
   }
 
