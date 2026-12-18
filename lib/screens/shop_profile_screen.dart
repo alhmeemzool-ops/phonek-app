@@ -5,6 +5,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../data/app_state.dart';
 import '../models/phone_model.dart';
 import '../theme/app_theme.dart';
+import '../theme/design_tokens.dart';
 import '../widgets/phone_card.dart';
 import '../features/merchant_badges/badge_model.dart';
 import '../features/merchant_badges/badge_widgets.dart';
@@ -39,7 +40,7 @@ class _ShopProfileScreenState extends State<ShopProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
-    if (_loading) return const Scaffold(body: Center(child: CircularProgressIndicator(color: AppColors.gold)));
+    if (_loading) return const Scaffold(body: Center(child: CircularProgressIndicator(color: Theme.of(context).colorScheme.primary)));
     if (_error != null) return Scaffold(appBar: AppBar(title: const Text('المتجر')), body: Center(child: Text('تعذر تحميل المتجر:\n$_error', textAlign: TextAlign.center)));
     final state = context.watch<AppState>();
     final listings = state.listings.where((p) => p.seller.id == widget.shopId && p.status == ListingStatus.active).toList();
@@ -60,26 +61,26 @@ class _ShopProfileScreenState extends State<ShopProfileScreen> {
       appBar: AppBar(title: Text(name)),
       body: RefreshIndicator(
         onRefresh: _load,
-        child: ListView(padding: const EdgeInsets.all(14), children: [
-          Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(children: [
+        child: ListView(padding: const EdgeInsets.all(PhoneKSpacing.md), children: [
+          Card(child: Padding(padding: const EdgeInsets.all(PhoneKSpacing.lg), child: Column(children: [
             Row(children: [
-              CircleAvatar(radius: 30, backgroundColor: AppColors.surfaceLight, child: const Icon(Icons.storefront, color: AppColors.gold, size: 30)),
-              const SizedBox(width: 12),
-              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(name, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)), const SizedBox(height: 5), Row(children: [if (level > 0) MerchantBadgeChip(level: level, compact: true), const SizedBox(width: 8), Text(level > 0 ? badgeForLevel(level).nameAr : 'تاجر')])])),
+              CircleAvatar(radius: 30, backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest, child: Icon(Icons.storefront, color: Theme.of(context).colorScheme.primary, size: 30)),
+              const SizedBox(width: PhoneKSpacing.md),
+              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(name, style: PhoneKTypography.pageTitle), const SizedBox(height: PhoneKSpacing.xs), Row(children: [if (level > 0) MerchantBadgeChip(level: level, compact: true), const SizedBox(width: PhoneKSpacing.sm), Text(level > 0 ? badgeForLevel(level).nameAr : 'تاجر')])])),
             ]),
-            if (bio.trim().isNotEmpty) ...[const SizedBox(height: 12), Align(alignment: Alignment.centerRight, child: Text(bio, style: const TextStyle(color: AppColors.textSecondary, height: 1.4)))],
-            const SizedBox(height: 14),
+            if (bio.trim().isNotEmpty) ...[const SizedBox(height: PhoneKSpacing.md), Align(alignment: Alignment.centerRight, child: Text(bio, style: PhoneKTypography.body.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant, height: 1.5)))],
+            const SizedBox(height: PhoneKSpacing.md),
             Row(children: [Expanded(child: _metric('التقييم', rating > 0 ? '${rating.toStringAsFixed(1)} ★' : '—')), Expanded(child: _metric('المبيعات', '$sales')), Expanded(child: _metric('الإعلانات', '${listings.length}'))]),
           ]))),
-          const SizedBox(height: 10),
-          Card(child: Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Text('تفاصيل المتجر', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+          const SizedBox(height: PhoneKSpacing.sm),
+          Card(child: Padding(padding: const EdgeInsets.all(PhoneKSpacing.md), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('تفاصيل المتجر', style: PhoneKTypography.sectionTitle),
             const SizedBox(height: 8),
             _info(Icons.location_on_outlined, 'الموقع', address.isEmpty ? (seller?.city ?? 'غير محدد') : address),
             _info(Icons.schedule, 'ساعات العمل', _hours(_profile['shop_hours'])),
             if (payments.isNotEmpty) _info(Icons.payments_outlined, 'طرق الدفع', payments.join(' • ')),
             if (location.trim().isNotEmpty || (latitude != null && longitude != null))
-              ListTile(contentPadding: EdgeInsets.zero, leading: const Icon(Icons.map_outlined, color: AppColors.gold), title: const Text('فتح موقع المتجر'), onTap: () => _open(location, latitude: latitude, longitude: longitude)),
+              ListTile(contentPadding: EdgeInsets.zero, leading: const Icon(Icons.map_outlined, color: Theme.of(context).colorScheme.primary), title: const Text('فتح موقع المتجر'), onTap: () => _open(location, latitude: latitude, longitude: longitude)),
           ]))),
           const SizedBox(height: 10),
           Row(children: [
@@ -89,8 +90,8 @@ class _ShopProfileScreenState extends State<ShopProfileScreen> {
             const SizedBox(width: 7),
             Expanded(child: OutlinedButton.icon(onPressed: seller == null ? null : () => _chat(context, seller, listings), icon: const Icon(Icons.forum), label: const Text('دردشة'))),
           ]),
-          const SizedBox(height: 18),
-          const Text('إعلانات المتجر', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800)),
+          const SizedBox(height: PhoneKSpacing.lg),
+          Text('إعلانات المتجر', style: PhoneKTypography.sectionTitle),
           const SizedBox(height: 10),
           if (listings.isEmpty) const Padding(padding: EdgeInsets.all(28), child: Center(child: Text('لا توجد إعلانات نشطة حالياً'))),
           ...listings.map((p) => Padding(padding: const EdgeInsets.only(bottom: 10), child: SizedBox(height: 330, child: PhoneCard(listing: p, onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => PhoneDetailsScreen(listing: p))))))),
@@ -99,8 +100,8 @@ class _ShopProfileScreenState extends State<ShopProfileScreen> {
     );
   }
 
-  Widget _metric(String label, String value) => Column(children: [Text(value, style: const TextStyle(color: AppColors.gold, fontSize: 18, fontWeight: FontWeight.w800)), const SizedBox(height: 3), Text(label, style: const TextStyle(color: AppColors.textSecondary, fontSize: 11))]);
-  Widget _info(IconData icon, String title, String value) => ListTile(contentPadding: EdgeInsets.zero, leading: Icon(icon, color: AppColors.gold), title: Text(title, style: const TextStyle(color: AppColors.textSecondary, fontSize: 12)), subtitle: Text(value, style: const TextStyle(fontWeight: FontWeight.w600)));
+  Widget _metric(String label, String value) => Column(children: [Text(value, style: PhoneKTypography.sectionTitle.copyWith(color: Theme.of(context).colorScheme.primary)), const SizedBox(height: 3), Text(label, style: const TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 11))]);
+  Widget _info(IconData icon, String title, String value) => ListTile(contentPadding: EdgeInsets.zero, leading: Icon(icon, color: AppColors.gold), title: Text(title, style: PhoneKTypography.helper.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant)), subtitle: Text(value, style: PhoneKTypography.body.copyWith(fontWeight: FontWeight.w600)));
   String _hours(dynamic value) {
     if (value is Map) {
       final entries = value.entries.where((e) => '${e.value}'.trim().isNotEmpty).toList();
