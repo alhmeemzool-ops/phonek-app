@@ -19,7 +19,7 @@ class MyListingsScreen extends StatelessWidget {
     final userId = state.currentUser?.id;
     final listings = userId == null ? const <PhoneListing>[] : state.listings.where((listing) => listing.seller.id == userId).toList();
     final width = MediaQuery.sizeOf(context).width;
-    final columns = width >= 600 ? 3 : 2;
+    final columns = PhoneKBreakpoints.listingColumns(width);
     return Scaffold(
       appBar: AppBar(title: const Text('إعلاناتي')),
       body: RefreshIndicator(
@@ -33,7 +33,7 @@ class MyListingsScreen extends StatelessWidget {
                     : GridView.builder(
                         physics: const AlwaysScrollableScrollPhysics(),
                         padding: const EdgeInsets.all(PhoneKSpacing.md),
-                        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: columns, crossAxisSpacing: PhoneKSpacing.md, mainAxisSpacing: PhoneKSpacing.md, childAspectRatio: width >= 600 ? 0.72 : 0.62),
+                        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: columns, crossAxisSpacing: PhoneKSpacing.md, mainAxisSpacing: PhoneKSpacing.md, childAspectRatio: width >= PhoneKBreakpoints.tablet ? PhoneKGridMetrics.myListingsWideAspectRatio : PhoneKGridMetrics.myListingsMobileAspectRatio),
                         itemCount: listings.length,
                         itemBuilder: (context, index) {
                           final listing = listings[index];
