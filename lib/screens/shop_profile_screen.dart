@@ -40,7 +40,7 @@ class _ShopProfileScreenState extends State<ShopProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
-    if (_loading) return const Scaffold(body: Center(child: CircularProgressIndicator(color: Theme.of(context).colorScheme.primary)));
+    if (_loading) return Scaffold(body: Center(child: CircularProgressIndicator(color: Theme.of(context).colorScheme.primary)));
     if (_error != null) return Scaffold(appBar: AppBar(title: const Text('المتجر')), body: Center(child: Text('تعذر تحميل المتجر:\n$_error', textAlign: TextAlign.center)));
     final state = context.watch<AppState>();
     final listings = state.listings.where((p) => p.seller.id == widget.shopId && p.status == ListingStatus.active).toList();
