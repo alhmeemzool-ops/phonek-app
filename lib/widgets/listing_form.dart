@@ -7,6 +7,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../data/catalog_data.dart' as catalog;
 import '../models/phone_model.dart';
 import '../theme/app_theme.dart';
+import '../theme/design_tokens.dart';
 
 class ListingFormData {
   final String title;
@@ -135,11 +136,11 @@ class _ListingFormState extends State<ListingForm> {
     return Form(
       key: _formKey,
       child: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(PhoneKSpacing.lg),
         children: [
           _label('صور الهاتف'),
           _imagePickerRow(),
-          const SizedBox(height: 16),
+          const SizedBox(height: PhoneKSpacing.lg),
           _label('الماركة'),
           DropdownButtonFormField<String>(
             value: _brand,
@@ -152,7 +153,7 @@ class _ListingFormState extends State<ListingForm> {
             decoration: const InputDecoration(hintText: 'اختر الماركة أولاً'),
             validator: (v) => v == null ? 'مطلوب' : null,
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: PhoneKSpacing.sm),
           Align(
             alignment: Alignment.centerRight,
             child: OutlinedButton.icon(
@@ -209,13 +210,13 @@ class _ListingFormState extends State<ListingForm> {
           SwitchListTile(contentPadding: EdgeInsets.zero, value: _acceptsSwap, onChanged: _saving ? null : (v)=>setState(()=>_acceptsSwap=v), title: const Text('أقبل التبديل بهاتف آخر', style: TextStyle(fontSize: 13))),
           _label('التخزين'),
           Wrap(
-            spacing: 8,
+            spacing: PhoneKSpacing.sm,
             children: _storageOptions.map((s) => ChoiceChip(
               label: Text(s), selected: _storage == s,
               onSelected: _saving ? null : (_) => setState(() => _storage = s),
             )).toList(),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: PhoneKSpacing.md),
           _label('الرام'),
           Wrap(
             spacing: 8,
@@ -229,7 +230,7 @@ class _ListingFormState extends State<ListingForm> {
             _label('صحة البطارية: $_batteryHealth%'),
             Slider(
               value: _batteryHealth.toDouble(), min: 50, max: 100, divisions: 50,
-              activeColor: AppColors.gold, label: '$_batteryHealth%',
+              activeColor: PhoneKColors.gold, label: '$_batteryHealth%',
               onChanged: _saving ? null : (v) => setState(() => _batteryHealth = v.round()),
             ),
           ],
@@ -282,7 +283,7 @@ class _ListingFormState extends State<ListingForm> {
             controller: _descController, enabled: !_saving, maxLines: 4,
             decoration: const InputDecoration(hintText: 'اكتب تفاصيل إضافية عن الهاتف...'),
           ),
-          const SizedBox(height: 24),
+          const SizedBox(height: PhoneKSpacing.xl),
           ElevatedButton(
             onPressed: _saving ? null : _submit,
             child: _saving ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2)) : Text(widget.submitLabel),
@@ -298,7 +299,7 @@ class _ListingFormState extends State<ListingForm> {
 
   Widget _label(String text) => Padding(
     padding: const EdgeInsets.only(bottom: 6),
-    child: Text(text, style: const TextStyle(color: AppColors.textSecondary, fontSize: 13)),
+    child: Text(text, style: const TextStyle(color: PhoneKColors.textSecondary, fontSize: 13)),
   );
 
   Widget _modelPicker() {
@@ -365,8 +366,8 @@ class _ListingFormState extends State<ListingForm> {
     onTap: _pickImages,
     child: Container(
       width: 90, height: 90,
-      decoration: BoxDecoration(color: AppColors.surfaceLight, borderRadius: BorderRadius.circular(10), border: Border.all(color: Colors.white24)),
-      child: const Icon(Icons.add_a_photo, color: AppColors.gold),
+      decoration: BoxDecoration(color: PhoneKColors.surfaceMuted, borderRadius: BorderRadius.circular(PhoneKRadius.md), border: Border.all(color: Colors.white24)),
+      child: const Icon(Icons.add_a_photo, color: PhoneKColors.gold),
     ),
   );
 
