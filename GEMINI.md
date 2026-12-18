@@ -1,3 +1,9 @@
-# PhoneK instructions
+# PhoneK — Gemini CLI
 
-Before changing this repository, read `AGENTS.md` and follow it. For ordinary tasks, do a fast task-scoped preflight (branch/Git state, latest commit, target files, direct dependencies, and nearest relevant test) and then proceed without a full-project re-audit. Expand checks for security, database, authorization, admin, private data, payments, updates, releases, destructive operations, or detected failures. Preserve user changes, avoid destructive commands, test the affected scope, and report only verified results.
+قبل أي تعديل، اقرأ `AGENTS.md` واتبع تعليماته.
+
+للمهام العادية نفّذ فحصاً سريعاً محدد النطاق: الفرع وحالة Git وآخر commit، الملفات المستهدفة واعتمادياتها المباشرة، والاختبار الأقرب. ابدأ التنفيذ بعده دون إعادة تدقيق المشروع كله.
+
+وسّع الفحص عند تغييرات الأمان أو قاعدة البيانات أو الصلاحيات أو الإدارة أو البيانات الخاصة أو المدفوعات أو التحديثات والإصدارات أو العمليات المدمرة، وكذلك عند ظهور خلل. احمِ تغييرات المستخدم ولا تنفذ تعديلات إنتاج أو نشر دون موافقة صريحة.
+
+اختبر الجزء المتأثر وراجع diff، ثم اذكر ما نُفذ فعلاً والملفات والاختبارات ونتائجها وما لم يُحسم والخطوة التالية. لا تدّعِ نجاحاً غير متحقق.
