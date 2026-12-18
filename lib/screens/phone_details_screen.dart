@@ -143,10 +143,13 @@ class _PhoneDetailsScreenState extends State<PhoneDetailsScreen> {
 
   Widget _heroImage(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    return GestureDetector(
-      onTap: listing.imageUrls.isEmpty
-          ? null
-          : () => Navigator.push(
+    return Semantics(
+      button: listing.imageUrls.isNotEmpty,
+      label: 'صور ${listing.title}، اضغط لعرض الصور',
+      child: GestureDetector(
+        onTap: listing.imageUrls.isEmpty
+            ? null
+            : () => Navigator.push(
                 context,
                 MaterialPageRoute(
                   builder: (_) => _PhotoGalleryScreen(
@@ -193,6 +196,7 @@ class _PhoneDetailsScreenState extends State<PhoneDetailsScreen> {
               ),
           ],
         ),
+      ),
       ),
     );
   }
