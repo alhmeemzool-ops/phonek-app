@@ -10,6 +10,7 @@ import '../features/merchant_store/merchant_catalog_screen.dart';
 import '../features/merchant_store/visitor_preview_button.dart';
 import '../models/phone_model.dart';
 import '../theme/app_theme.dart';
+import '../theme/design_tokens.dart';
 import 'shop_application_screen.dart';
 import 'shop_profile_screen.dart';
 import 'merchant_stats_screen.dart';
@@ -91,7 +92,7 @@ class _ShopAccountScreenState extends State<ShopAccountScreen> {
     if (_loadingShop) {
       return Scaffold(
         appBar: AppBar(title: const Text('متجري')),
-        body: Center(child: CircularProgressIndicator(color: AppColors.gold)),
+        body: Center(child: CircularProgressIndicator(color: Theme.of(context).colorScheme.primary)),
       );
     }
     if (_error != null) {
@@ -143,11 +144,11 @@ class _ShopAccountScreenState extends State<ShopAccountScreen> {
           await state.loadListings();
         },
         child: ListView(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(PhoneKSpacing.lg),
           children: [
             Card(
               child: Padding(
-                padding: const EdgeInsets.all(18),
+                padding: const EdgeInsets.all(PhoneKSpacing.lg),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -155,8 +156,8 @@ class _ShopAccountScreenState extends State<ShopAccountScreen> {
                       children: [
                         const CircleAvatar(
                           radius: 28,
-                          backgroundColor: AppColors.surfaceLight,
-                          child: Icon(Icons.storefront, color: AppColors.gold),
+                          backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
+                          child: Icon(Icons.storefront, color: Theme.of(context).colorScheme.primary),
                         ),
                         const SizedBox(width: 12),
                         Expanded(
@@ -165,16 +166,16 @@ class _ShopAccountScreenState extends State<ShopAccountScreen> {
                             children: [
                               Text(
                                 _shopName ?? state.shopName ?? 'متجري',
-                                style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
+                                style: PhoneKTypography.pageTitle,
                               ),
-                              const Text('متجر مفعّل', style: TextStyle(color: AppColors.success)),
+                              Text('متجر مفعّل', style: PhoneKTypography.helper.copyWith(color: PhoneKColors.success, fontWeight: FontWeight.w700)),
                             ],
                           ),
                         ),
-                        const Icon(Icons.verified, color: AppColors.gold),
+                        Icon(Icons.storefront_outlined, color: Theme.of(context).colorScheme.primary),
                       ],
                     ),
-                    const SizedBox(height: 18),
+                    const SizedBox(height: PhoneKSpacing.lg),
                     Row(
                       children: [
                         Expanded(child: _metric('كتلوجي', '${myListings.length}')),
@@ -191,9 +192,9 @@ class _ShopAccountScreenState extends State<ShopAccountScreen> {
                 ),
               ),
             ),
-            const SizedBox(height: 12),
-            const Text('أدوات المتجر', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
-            const SizedBox(height: 8),
+            const SizedBox(height: PhoneKSpacing.md),
+            Text('أدوات المتجر', style: PhoneKTypography.sectionTitle),
+            const SizedBox(height: PhoneKSpacing.sm),
             _tool(
               context,
               Icons.inventory_2_outlined,
@@ -241,9 +242,9 @@ class _ShopAccountScreenState extends State<ShopAccountScreen> {
     return Scaffold(
       appBar: AppBar(title: const Text('حساب التاجر')),
       body: ListView(
-        padding: const EdgeInsets.all(20),
+        padding: const EdgeInsets.all(PhoneKSpacing.xl),
         children: [
-          const Icon(Icons.storefront, size: 64, color: AppColors.gold),
+          Icon(Icons.storefront, size: 64, color: Theme.of(context).colorScheme.primary),
           const SizedBox(height: 12),
           const Text(
             'أنشئ صفحة متجرك',
@@ -272,17 +273,17 @@ class _ShopAccountScreenState extends State<ShopAccountScreen> {
 
   Widget _metric(String label, String value) => Column(
         children: [
-          Text(value, style: const TextStyle(color: AppColors.gold, fontWeight: FontWeight.w800, fontSize: 18)),
+          Text(value, style: const TextStyle(color: PhoneKColors.gold, fontWeight: FontWeight.w800, fontSize: 18)),
           const SizedBox(height: 3),
-          Text(label, style: const TextStyle(color: AppColors.textSecondary, fontSize: 11)),
+          Text(label, style: const TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 11)),
         ],
       );
 
   Widget _tool(BuildContext context, IconData icon, String title, String subtitle, VoidCallback onTap) => Card(
         child: ListTile(
-          leading: Icon(icon, color: AppColors.gold),
-          title: Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
-          subtitle: Text(subtitle, style: const TextStyle(color: AppColors.textSecondary)),
+          leading: Icon(icon, color: Theme.of(context).colorScheme.secondary),
+          title: Text(title, style: PhoneKTypography.body.copyWith(fontWeight: FontWeight.w700)),
+          subtitle: Text(subtitle, style: PhoneKTypography.body.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant)),
           trailing: const Icon(Icons.chevron_left),
           onTap: onTap,
         ),
