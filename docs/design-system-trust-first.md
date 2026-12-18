@@ -56,3 +56,13 @@ Use actual backend values only. Seller badges must be backed by the merchant-lev
 
 ## Implementation note
 The theme and token layer are the first implementation slice. Screen-by-screen adoption must replace legacy hard-coded values with semantic tokens and test each affected screen before production release.
+
+
+## Shared Flutter components
+- `PhoneKPrimaryButton`: primary action with loading and disabled states.
+- `PhoneKSecondaryButton`: outlined secondary action.
+- `PhoneKSectionTitle`: consistent section heading with optional trailing content.
+- `PhoneKStatusChip`: semantic status tones (success, warning, danger, info, neutral).
+- `PhoneKEmptyState`: icon, clear explanation, and optional real action.
+
+Import `lib/widgets/phonek_components.dart` rather than rebuilding these patterns per screen. Do not pass arbitrary brand colors to status chips; choose a semantic tone.
