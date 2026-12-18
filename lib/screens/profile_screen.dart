@@ -24,9 +24,9 @@ class ProfileScreen extends StatelessWidget {
     final merchant = appState.isShopOwner || appState.isAdmin;
     return Scaffold(appBar: AppBar(title: const Text('حسابي')), body: ListView(children: [
       const SizedBox(height: PhoneKSpacing.lg),
-      CircleAvatar(radius: 36, backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest, child: Text(AppFormatters.firstChar(appState.userName), style: const TextStyle(color: Theme.of(context).colorScheme.primary, fontSize: 24))),
+      CircleAvatar(radius: 36, backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest, child: Text(AppFormatters.firstChar(appState.userName), style: TextStyle(color: Theme.of(context).colorScheme.primary, fontSize: 24))),
       const SizedBox(height: PhoneKSpacing.sm), Center(child: Text(appState.userName ?? '', style: PhoneKTypography.sectionTitle)),
-      if (appState.userEmail != null) ...[const SizedBox(height: PhoneKSpacing.xs), Center(child: Text(appState.userEmail!, style: const TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 13)))],
+      if (appState.userEmail != null) ...[const SizedBox(height: PhoneKSpacing.xs), Center(child: Text(appState.userEmail!, style: PhoneKTypography.helper.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant)))],
       const SizedBox(height: PhoneKSpacing.xl),
       SwitchListTile(
         title: const Text('الوضع الليلي'),
