@@ -356,12 +356,22 @@ class _ListingFormState extends State<ListingForm> {
     );
   }
 
-  Widget _addImageBox() => InkWell(
-    onTap: _pickImages,
-    child: Container(
-      width: 90, height: 90,
-      decoration: BoxDecoration(color: Theme.of(context).colorScheme.surfaceContainerHighest, borderRadius: BorderRadius.circular(PhoneKRadius.md), border: Border.all(color: Colors.white24)),
-      child: Icon(Icons.add_a_photo, color: Theme.of(context).colorScheme.primary),
+  Widget _addImageBox() => Semantics(
+    button: true,
+    label: 'إضافة صور للهاتف',
+    child: InkWell(
+      onTap: _pickImages,
+      borderRadius: BorderRadius.circular(PhoneKRadius.md),
+      child: Container(
+        width: 90,
+        height: 90,
+        decoration: BoxDecoration(
+          color: Theme.of(context).colorScheme.surfaceContainerHighest,
+          borderRadius: BorderRadius.circular(PhoneKRadius.md),
+          border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
+        ),
+        child: Icon(Icons.add_a_photo, color: Theme.of(context).colorScheme.primary),
+      ),
     ),
   );
 
