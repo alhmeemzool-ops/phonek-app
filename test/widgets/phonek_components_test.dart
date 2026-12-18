@@ -2,8 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:phonek_app/widgets/phonek_components.dart';
 import 'package:phonek_app/theme/design_tokens.dart';
+import 'package:phonek_app/theme/app_theme.dart';
 
 void main() {
+  test('light and dark themes preserve Trust First palette', () {
+    expect(AppTheme.light.colorScheme.primary, PhoneKColors.navy);
+    expect(AppTheme.dark.colorScheme.primary, PhoneKColors.gold);
+    expect(AppTheme.light.colorScheme.surface, PhoneKColors.surface);
+    expect(AppTheme.dark.colorScheme.surface, PhoneKColors.darkSurface);
+  });
+
   test('listing grid uses the shared mobile and tablet breakpoint', () {
     expect(PhoneKBreakpoints.listingColumns(390), 2);
     expect(PhoneKBreakpoints.listingColumns(768), 3);
