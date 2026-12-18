@@ -1,2 +1,2 @@
-request=2026-12-18-add-patch-from-105
-reason=Build direct lightweight incremental update for installed version 1.0.105
+request=2026-12-18-patch-105-with-safe-build-cache
+reason=Build direct incremental patch from installed 1.0.105 using existing Gradle dependency and task output caches
