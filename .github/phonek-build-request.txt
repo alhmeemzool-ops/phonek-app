@@ -1,2 +1,2 @@
-request=2026-12-18-owner-device-binding-diagnostics
-reason=Build verified owner device binding and expose server rejection diagnostics
+request=2026-12-18-add-patch-from-105
+reason=Build direct lightweight incremental update for installed version 1.0.105
