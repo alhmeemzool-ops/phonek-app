@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../services/update_policy_service.dart';
 import 'admin_feature_management_screen.dart';
 import '../theme/app_theme.dart';
 import 'admin_operations_monitor_screen.dart';
@@ -24,9 +25,87 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
   int _pendingShopApplications = 0;
   List<Map<String, dynamic>> _pendingListings = const [];
   List<Map<String, dynamic>> _allListings = const [];
+  final TextEditingController _updateCommandController = TextEditingController();
+  String? _updateMode;
+  bool _updateCommandBusy = false;
 
   @override
-  void initState() { super.initState(); _load(); }
+  void initState() { super.initState(); _load(); _loadUpdateMode(); }
+
+  @override
+  void dispose() {
+    _updateCommandController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _loadUpdateMode() async {
+    final mode = await PhoneKUpdatePolicyService.currentMode();
+    if (mounted) setState(() => _updateMode = mode);
+  }
+
+  Future<void> _runUpdateCommand(String command) async {
+    if (_updateCommandBusy) return;
+    setState(() => _updateCommandBusy = true);
+    try {
+      final message = await PhoneKUpdatePolicyService.executeCommand(command);
+      _updateCommandController.clear();
+      await _loadUpdateMode();
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+      }
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر تغيير سياسة التحديثات: $error')));
+      }
+    } finally {
+      if (mounted) setState(() => _updateCommandBusy = false);
+    }
+  }
+
+  Widget _updatePolicyCard() {
+    final modeLabel = _updateMode == 'private'
+        ? 'خاص — جهاز المالك فقط'
+        : _updateMode == 'public'
+            ? 'عام — جميع المستخدمين'
+            : 'جارٍ قراءة السياسة…';
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Row(children: [
+            Icon(Icons.system_update_alt, color: AppColors.gold),
+            SizedBox(width: 8),
+            Expanded(child: Text('التحكم في نشر التحديثات', style: TextStyle(fontWeight: FontWeight.bold))),
+          ]),
+          const SizedBox(height: 8),
+          Text('الوضع الحالي: $modeLabel'),
+          const SizedBox(height: 8),
+          const Text('اكتب كلمة واحدة ثم اضغط إرسال: خاص أو عام.'),
+          const SizedBox(height: 8),
+          TextField(
+            controller: _updateCommandController,
+            textDirection: TextDirection.rtl,
+            textInputAction: TextInputAction.send,
+            decoration: InputDecoration(
+              hintText: 'خاص / عام',
+              border: const OutlineInputBorder(),
+              suffixIcon: IconButton(
+                tooltip: 'تنفيذ الأمر',
+                onPressed: _updateCommandBusy || _updateCommandController.text.trim().isEmpty
+                    ? null
+                    : () => _runUpdateCommand(_updateCommandController.text),
+                icon: _updateCommandBusy
+                    ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                    : const Icon(Icons.send),
+              ),
+            ),
+            onChanged: (_) => setState(() {}),
+            onSubmitted: _runUpdateCommand,
+          ),
+        ]),
+      ),
+    );
+  }
 
   Future<void> _load() async {
     if (mounted) setState(() { _loading = true; _error = null; });
