@@ -9,6 +9,7 @@ import '../data/catalog_data.dart' as catalog;
 import '../models/phone_model.dart';
 import '../theme/app_theme.dart';
 import '../theme/design_tokens.dart';
+import '../widgets/phonek_components.dart';
 import '../widgets/phone_card.dart';
 import '../widgets/listing_form.dart';
 import 'phone_details_screen.dart';
@@ -425,17 +426,13 @@ class _EmptyState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(Icons.search_off, size: 64, color: Theme.of(context).colorScheme.onSurfaceVariant),
-          SizedBox(height: 12),
-          Text('لم نجد ما تبحث عنه', style: TextStyle(fontWeight: FontWeight.bold)),
-          SizedBox(height: 4),
-          Text('جرب البحث باسم آخر', style: PhoneKTypography.body.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant)),
-        ],
-      ),
+    final hasQuery = query.trim().isNotEmpty;
+    return PhoneKEmptyState(
+      icon: Icons.search_off,
+      title: hasQuery ? 'لم نجد نتائج لهذا البحث' : 'لا توجد إعلانات متاحة حالياً',
+      message: hasQuery
+          ? 'جرّب اسماً آخر أو غيّر الفلاتر.'
+          : 'ارجع لاحقاً أو غيّر الفلاتر لعرض هواتف أخرى.',
     );
   }
 }
