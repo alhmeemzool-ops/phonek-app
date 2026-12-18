@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -181,11 +183,20 @@ class _PhoneKUpdateGateState extends State<PhoneKUpdateGate>
     with WidgetsBindingObserver {
   bool _dialogShown = false;
   bool _checking = false;
+  StreamSubscription<AuthState>? _authSubscription;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    // A private installation may open before its owner signs in. Re-run the
+    // policy check after sign-in so the owner device can bind without reinstalling.
+    _authSubscription = Supabase.instance.client.auth.onAuthStateChange.listen((state) {
+      if (state.event == AuthChangeEvent.signedIn) {
+        _dialogShown = false;
+        unawaited(_checkForUpdate());
+      }
+    });
     PhoneKUpdateService.cleanupStaleFiles();
     WidgetsBinding.instance.addPostFrameCallback((_) => _checkForUpdate());
   }
@@ -193,6 +204,7 @@ class _PhoneKUpdateGateState extends State<PhoneKUpdateGate>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    unawaited(_authSubscription?.cancel());
     super.dispose();
   }
 
