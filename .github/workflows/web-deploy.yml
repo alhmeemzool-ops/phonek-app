@@ -32,7 +32,7 @@ jobs:
       - name: Build web
         run: flutter build web --release --base-href /phonek-app/ --no-pub
       - name: Upload Pages artifact
-        uses: actions/upload-pages-artifact@v3
+        uses: actions/upload-pages-artifact@v5
         with:
           path: build/web
 
