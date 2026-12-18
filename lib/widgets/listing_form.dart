@@ -386,7 +386,7 @@ class _ListingFormState extends State<ListingForm> {
           Container(
             width: 90, height: 90, clipBehavior: Clip.antiAlias,
             decoration: BoxDecoration(borderRadius: BorderRadius.circular(10)),
-            child: snapshot.hasData ? Image.memory(snapshot.data!, fit: BoxFit.cover) : const ColoredBox(color: AppColors.surfaceLight, child: Center(child: CircularProgressIndicator(strokeWidth: 2))),
+            child: snapshot.hasData ? Image.memory(snapshot.data!, fit: BoxFit.cover) : const ColoredBox(color: PhoneKColors.surfaceMuted, child: Center(child: CircularProgressIndicator(strokeWidth: 2))),
           ),
           _removeButton(() => setState(() => _newImages.removeAt(index))),
         ],
