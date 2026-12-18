@@ -387,7 +387,7 @@ class _ChatScreenState extends State<ChatScreen> {
                   icon: Icon(Icons.location_on_outlined, color: Theme.of(context).colorScheme.primary),
                   onPressed: _threadId == null ? null : _sendLocation,
                 ),
-                IconButton(onPressed: _toggleRecording, icon: const Icon(Icons.mic, color: AppColors.gold)),
+                IconButton(onPressed: _toggleRecording, icon: const Icon(Icons.mic, color: PhoneKColors.gold)),
                 Expanded(child: TextField(controller: _controller, decoration: const InputDecoration(hintText: 'اكتب رسالتك...'), onSubmitted: (_) => _send())),
                 const SizedBox(width: 6),
                 CircleAvatar(backgroundColor: Theme.of(context).colorScheme.primary, child: IconButton(tooltip: 'إرسال الرسالة', icon: Icon(Icons.send, color: Theme.of(context).colorScheme.onPrimary, size: 18), onPressed: _send)),
