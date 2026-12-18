@@ -255,7 +255,7 @@ class _ShopAccountScreenState extends State<ShopAccountScreen> {
           const Text(
             'قدّم طلب المتجر ثم أكمل بيانات المتجر والتحقق والمراجعة.',
             textAlign: TextAlign.center,
-            style: TextStyle(color: AppColors.textSecondary),
+            style: PhoneKTypography.body.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
           ),
           const SizedBox(height: 24),
           ElevatedButton.icon(
