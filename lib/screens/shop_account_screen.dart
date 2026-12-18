@@ -178,10 +178,11 @@ class _ShopAccountScreenState extends State<ShopAccountScreen> {
                     const SizedBox(height: PhoneKSpacing.lg),
                     Row(
                       children: [
-                        Expanded(child: _metric('كتلوجي', '${myListings.length}')),
-                        Expanded(child: _metric('مشاهدات', '$totalViews')),
+                        Expanded(child: _metric(context, 'كتلوجي', '${myListings.length}')),
+                        Expanded(child: _metric(context, 'مشاهدات', '$totalViews')),
                         Expanded(
                           child: _metric(
+                            context,
                             'إعلانات نشطة',
                             '${myListings.where((item) => item.status == ListingStatus.active).length}',
                           ),
@@ -271,9 +272,9 @@ class _ShopAccountScreenState extends State<ShopAccountScreen> {
     );
   }
 
-  Widget _metric(String label, String value) => Column(
+  Widget _metric(BuildContext context, String label, String value) => Column(
         children: [
-          Text(value, style: const TextStyle(color: PhoneKColors.gold, fontWeight: FontWeight.w800, fontSize: 18)),
+          Text(value, style: PhoneKTypography.sectionTitle.copyWith(color: Theme.of(context).colorScheme.primary)),
           const SizedBox(height: 3),
           Text(label, style: PhoneKTypography.helper.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant)),
         ],
