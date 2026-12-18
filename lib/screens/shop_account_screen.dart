@@ -253,7 +253,7 @@ class _ShopAccountScreenState extends State<ShopAccountScreen> {
             style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
           ),
           const SizedBox(height: 8),
-          const Text(
+          Text(
             'قدّم طلب المتجر ثم أكمل بيانات المتجر والتحقق والمراجعة.',
             textAlign: TextAlign.center,
             style: PhoneKTypography.body.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
