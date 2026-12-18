@@ -32,6 +32,11 @@ Deno.serve(async (req) => {
   const authClient = createClient(supabaseUrl, anonKey, {
     auth: { autoRefreshToken: false, persistSession: false },
   });
+  // Use the service-role client only inside this server-side Edge Function.
+  // The key is read from the function environment and is never sent to the app.
+  const admin = createClient(supabaseUrl, serviceRoleKey, {
+    auth: { autoRefreshToken: false, persistSession: false },
+  });
   const { data: authData, error: authError } = await authClient.auth.getUser(bearer);
   const user = authData.user;
   if (authError || !user) return reply({ error: "unauthorized" }, 401);
