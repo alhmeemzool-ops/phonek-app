@@ -147,7 +147,7 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
             ),
           ),
-          if(appState.isOffline) SliverToBoxAdapter(child: Container(padding:const EdgeInsets.all(10),color:AppColors.warning,child:const Text('أنت غير متصل',textAlign:TextAlign.center,style:TextStyle(color:Colors.black,fontWeight:FontWeight.bold)))),
+          if(appState.isOffline) SliverToBoxAdapter(child: Container(padding:const EdgeInsets.all(10),color:PhoneKColors.warning,child:const Text('أنت غير متصل',textAlign:TextAlign.center,style:TextStyle(color:Colors.black,fontWeight:FontWeight.bold)))),
           SliverToBoxAdapter(child: _buildShortcuts(context)),
           SliverToBoxAdapter(child: _buildBrandChips()),
           if (appState.isOffline && appState.recentOfflineListings.isNotEmpty)
@@ -186,9 +186,9 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
             ),
           if (appState.isLoadingListings && listings.isEmpty)
-            const SliverFillRemaining(
+            SliverFillRemaining(
               hasScrollBody: false,
-              child: Center(child: CircularProgressIndicator(color: AppColors.gold)),
+              child: Center(child: CircularProgressIndicator(color: Theme.of(context).colorScheme.primary)),
             )
           else if (appState.listingsError != null && listings.isEmpty)
             SliverFillRemaining(
@@ -244,7 +244,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 child: Text(
                   _appVersion.isEmpty ? 'PhoneK' : 'PhoneK v$_appVersion',
                   style: const TextStyle(
-                    color: AppColors.textSecondary,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
                     fontSize: 10,
                     fontWeight: FontWeight.w400,
                   ),
@@ -262,7 +262,27 @@ class _HomeScreenState extends State<HomeScreen> {
     _shortcut(context,'إكسسوارات',Icons.cases_outlined,()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const AccessoriesScreen()))),
     _shortcut(context,'دليل الصيانة',Icons.build_outlined,()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const RepairDirectoryScreen()))),
   ]));
-  Widget _shortcut(BuildContext context,String title,IconData icon,VoidCallback onTap)=>SizedBox(width:125,child:Padding(padding:const EdgeInsets.only(left:8),child:Card(child:InkWell(onTap:onTap,borderRadius:BorderRadius.circular(12),child:Row(mainAxisAlignment:MainAxisAlignment.center,children:[Icon(icon,color:Theme.of(context).colorScheme.primary),const SizedBox(width:7),Text(title,style:const TextStyle(fontWeight:FontWeight.bold))])))));
+  Widget _shortcut(BuildContext context, String title, IconData icon, VoidCallback onTap) =>
+      SizedBox(
+        width: 125,
+        child: Padding(
+          padding: const EdgeInsets.only(left: PhoneKSpacing.sm),
+          child: Card(
+            child: InkWell(
+              onTap: onTap,
+              borderRadius: BorderRadius.circular(PhoneKRadius.md),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(icon, color: Theme.of(context).colorScheme.primary),
+                  const SizedBox(width: PhoneKSpacing.sm),
+                  Text(title, style: PhoneKTypography.body.copyWith(fontWeight: FontWeight.w700)),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
   
   Widget _buildBrandChips() {
     return SizedBox(
@@ -293,7 +313,7 @@ class _HomeScreenState extends State<HomeScreen> {
   void _openFilterSheet() {
     showModalBottomSheet(
       context: context,
-      backgroundColor: AppColors.surface,
+      backgroundColor: Theme.of(context).colorScheme.surface,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(16))),
       builder: (ctx) {
         return StatefulBuilder(
@@ -306,7 +326,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 children: [
                   const Text('الفلاتر', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
                   const SizedBox(height: 16),
-                  const Text('المدينة', style: TextStyle(color: AppColors.textSecondary)),
+                  Text('المدينة', style: PhoneKTypography.body.copyWith(color: Theme.of(ctx).colorScheme.onSurfaceVariant)),
                   const SizedBox(height: 8),
                   OutlinedButton.icon(
                     onPressed: () async {
@@ -317,7 +337,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     label: Text(_selectedCity ?? 'الكل'),
                   ),
                   const SizedBox(height: 20),
-                  const Text('الترتيب', style: TextStyle(color: AppColors.textSecondary)),
+                  Text('الترتيب', style: PhoneKTypography.body.copyWith(color: Theme.of(ctx).colorScheme.onSurfaceVariant)),
                   const SizedBox(height: 8),
                   Wrap(
                     spacing: 8,
@@ -381,11 +401,11 @@ class _LoadErrorState extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.cloud_off, size: 56, color: AppColors.warning),
+            Icon(Icons.cloud_off, size: 56, color: PhoneKColors.warning),
             const SizedBox(height: 12),
             const Text('تعذر تحميل الإعلانات', style: TextStyle(fontWeight: FontWeight.bold)),
             const SizedBox(height: 6),
-            Text(message, textAlign: TextAlign.center, style: const TextStyle(color: AppColors.textSecondary)),
+            Text(message, textAlign: TextAlign.center, style: PhoneKTypography.body.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant)),
             const SizedBox(height: 16),
             OutlinedButton.icon(
               onPressed: onRetry,
@@ -409,7 +429,7 @@ class _EmptyState extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(Icons.search_off, size: 64, color: AppColors.textSecondary),
+          Icon(Icons.search_off, size: 64, color: Theme.of(context).colorScheme.onSurfaceVariant),
           SizedBox(height: 12),
           Text('لم نجد ما تبحث عنه', style: TextStyle(fontWeight: FontWeight.bold)),
           SizedBox(height: 4),
