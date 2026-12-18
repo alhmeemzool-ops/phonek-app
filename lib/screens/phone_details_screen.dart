@@ -91,7 +91,7 @@ class _PhoneDetailsScreenState extends State<PhoneDetailsScreen> {
                 if(listing.acceptsSwap && !isOwner) Align(alignment:Alignment.centerRight,child:OutlinedButton.icon(onPressed:()=>_swap(context),icon:const Icon(Icons.swap_horiz),label:const Text('اعرض تبديل'))),
                 Text('${listing.city}  •  ${listing.viewCount} مشاهدة  •  ${AppFormatters.timeAgo(listing.createdAt)}', style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant)),
                 const SizedBox(height: 18),
-                _section('المواصفات'),
+                _section(context, 'المواصفات'),
                 _specs(),
                 const SizedBox(height: 18),
                 _section('الملحقات'),
@@ -202,17 +202,32 @@ class _PhoneDetailsScreenState extends State<PhoneDetailsScreen> {
     itemBuilder: (_, i) => GestureDetector(onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => _PhotoGalleryScreen(images: listing.imageUrls, initialIndex: i, title: listing.title))), child: ClipRRect(borderRadius: BorderRadius.circular(8), child: CachedNetworkImage(imageUrl: listing.imageUrls[i], width: 82, height: 58, fit: BoxFit.cover))),
   ));
 
-  Widget _section(String text) => Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(text, style: PhoneKTypography.sectionTitle.copyWith(color: Theme.of(context).colorScheme.onSurface)));
+  Widget _section(BuildContext context, String text) => Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(text, style: PhoneKTypography.sectionTitle.copyWith(color: Theme.of(context).colorScheme.onSurface)));
 
   Widget _specs() {
     final rows = <MapEntry<String, String>>[
       MapEntry('الحالة', listing.condition.labelAr), MapEntry('التخزين', listing.storage), MapEntry('الرام', listing.ram),
       if (listing.isIphone && listing.batteryHealthPercent != null) MapEntry('صحة البطارية', '${listing.batteryHealthPercent}%'), MapEntry('الضمان', _warranty(listing.warranty)),
     ];
-    return Card(child: Padding(padding: const EdgeInsets.all(12), child: Column(children: rows.map((row) => _row(row.key, row.value)).toList())));
+    return Card(child: Padding(padding: const EdgeInsets.all(12), child: Column(children: rows.map((row) => _row(context, row.key, row.value)).toList())));
   }
 
-  Widget _row(String label, String value) => Padding(padding: const EdgeInsets.symmetric(vertical: 7), child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [Text(label, style: const TextStyle(color: AppColors.textSecondary)), Flexible(child: Text(value, textAlign: TextAlign.end, style: const TextStyle(fontWeight: FontWeight.w600))) ]));
+  Widget _row(BuildContext context, String label, String value) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: PhoneKSpacing.sm),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(label, style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant)),
+            Flexible(
+              child: Text(
+                value,
+                textAlign: TextAlign.end,
+                style: const TextStyle(fontWeight: FontWeight.w600),
+              ),
+            ),
+          ],
+        ),
+      );
 
   String _warranty(WarrantyType w) => switch (w) { WarrantyType.none => 'بدون ضمان', WarrantyType.storeWarranty => 'ضمان متجر', WarrantyType.agentWarranty => 'ضمان وكيل رسمي' };
   Widget _chip(String text, bool yes) => Chip(avatar: Icon(yes ? Icons.check_circle : Icons.cancel, size: 16, color: yes ? AppColors.success : AppColors.textSecondary), label: Text(text));
