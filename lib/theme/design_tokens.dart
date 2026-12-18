@@ -99,3 +99,17 @@ abstract final class PhoneKTypography {
     height: 1.25,
   );
 }
+
+abstract final class PhoneKBreakpoints {
+  static const double tablet = 600;
+  static const double desktop = 1024;
+
+  static int listingColumns(double width) => width >= tablet ? 3 : 2;
+}
+
+abstract final class PhoneKGridMetrics {
+  static const double homeMobileAspectRatio = 0.62;
+  static const double homeWideAspectRatio = 0.78;
+  static const double myListingsMobileAspectRatio = 0.62;
+  static const double myListingsWideAspectRatio = 0.72;
+}
