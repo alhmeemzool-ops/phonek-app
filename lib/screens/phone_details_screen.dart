@@ -13,6 +13,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../data/app_state.dart';
 import '../models/phone_model.dart';
 import '../theme/app_theme.dart';
+import '../theme/design_tokens.dart';
 import '../utils/formatters.dart';
 import '../widgets/phone_card.dart';
 import '../features/merchant_badges/badge_model.dart';
@@ -82,13 +83,13 @@ class _PhoneDetailsScreenState extends State<PhoneDetailsScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(listing.title, style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w800)),
+                Text(listing.title, style: PhoneKTypography.pageTitle.copyWith(color: Theme.of(context).colorScheme.onSurface)),
                 const SizedBox(height: 7),
-                Row(children:[Expanded(child:Text(listing.priceOnCall ? 'اتصل للسعر' : AppFormatters.priceSDG(listing.displayedPrice), style: const TextStyle(color: AppColors.gold, fontSize: 23, fontWeight: FontWeight.bold))),if(listing.hasActiveOffer)Chip(label:Text('عرض -'+listing.offerDiscountPercent.toString()+'%')),if(listing.acceptsSwap)const Chip(label:Text('يقبل التبديل')),if(listing.subscriptionActive)const Chip(label:Text('معرض مميز'))]),
+                Row(children:[Expanded(child:Text(listing.priceOnCall ? 'اتصل للسعر' : AppFormatters.priceSDG(listing.displayedPrice), style: PhoneKTypography.price.copyWith(color: Theme.of(context).colorScheme.primary))),if(listing.hasActiveOffer)Chip(label:Text('عرض -'+listing.offerDiscountPercent.toString()+'%')),if(listing.acceptsSwap)const Chip(label:Text('يقبل التبديل')),if(listing.subscriptionActive)const Chip(label:Text('معرض مميز'))]),
                 const SizedBox(height: 8),
                 if(!isOwner) Align(alignment:Alignment.centerRight,child:TextButton.icon(onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>CompareScreen(first:listing,candidates:context.read<AppState>().listings.where((x)=>x.id!=listing.id&&x.status==ListingStatus.active).toList()))),icon:const Icon(Icons.compare_arrows),label:const Text('قارن'))),
                 if(listing.acceptsSwap && !isOwner) Align(alignment:Alignment.centerRight,child:OutlinedButton.icon(onPressed:()=>_swap(context),icon:const Icon(Icons.swap_horiz),label:const Text('اعرض تبديل'))),
-                Text('${listing.city}  •  ${listing.viewCount} مشاهدة  •  ${AppFormatters.timeAgo(listing.createdAt)}', style: const TextStyle(color: AppColors.textSecondary)),
+                Text('${listing.city}  •  ${listing.viewCount} مشاهدة  •  ${AppFormatters.timeAgo(listing.createdAt)}', style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant)),
                 const SizedBox(height: 18),
                 _section('المواصفات'),
                 _specs(),
@@ -112,11 +113,23 @@ class _PhoneDetailsScreenState extends State<PhoneDetailsScreen> {
                 ],
                 const SizedBox(height: 20),
                 Container(
-                  padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(color: AppColors.surfaceLight, borderRadius: BorderRadius.circular(8)),
-                  child: const Row(children: [
-                    Icon(Icons.security, size: 16, color: AppColors.gold), SizedBox(width: 8),
-                    Expanded(child: Text('التقِ بالبائع في مكان عام ونهاري، ولا تدفع أي مبلغ قبل معاينة الجهاز.', style: TextStyle(color: AppColors.textSecondary, fontSize: 12))),
+                  padding: const EdgeInsets.all(PhoneKSpacing.md),
+                  decoration: BoxDecoration(
+                    color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                    borderRadius: BorderRadius.circular(PhoneKRadius.md),
+                    border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
+                  ),
+                  child: Row(children: [
+                    Icon(Icons.shield_outlined, size: 20, color: Theme.of(context).colorScheme.primary),
+                    const SizedBox(width: PhoneKSpacing.sm),
+                    Expanded(
+                      child: Text(
+                        'التقِ بالبائع في مكان عام ونهاري، ولا تدفع أي مبلغ قبل معاينة الجهاز.',
+                        style: PhoneKTypography.helper.copyWith(
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
                   ]),
                 ),
               ],
@@ -128,20 +141,68 @@ class _PhoneDetailsScreenState extends State<PhoneDetailsScreen> {
     );
   }
 
-  Widget _heroImage(BuildContext context) => GestureDetector(
-    onTap: listing.imageUrls.isEmpty ? null : () => Navigator.push(context, MaterialPageRoute(builder: (_) => _PhotoGalleryScreen(images: listing.imageUrls, initialIndex: 0, title: listing.title))),
-    child: SizedBox(height: 300, child: Stack(fit: StackFit.expand, children: [
-      listing.imageUrls.isEmpty ? const ColoredBox(color: AppColors.surfaceLight, child: Icon(Icons.phone_android, size: 80, color: AppColors.gold)) : CachedNetworkImage(imageUrl: listing.imageUrls.first, fit: BoxFit.cover, errorWidget: (_, __, ___) => const ColoredBox(color: AppColors.surfaceLight, child: Icon(Icons.broken_image))),
-      if (listing.imageUrls.length > 1) Positioned(left: 12, bottom: 12, child: Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6), decoration: BoxDecoration(color: Colors.black54, borderRadius: BorderRadius.circular(20)), child: Text('${listing.imageUrls.length} صور • اضغط للتكبير', style: const TextStyle(color: Colors.white)))),
-    ])),
-  );
+  Widget _heroImage(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return GestureDetector(
+      onTap: listing.imageUrls.isEmpty
+          ? null
+          : () => Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => _PhotoGalleryScreen(
+                    images: listing.imageUrls,
+                    initialIndex: 0,
+                    title: listing.title,
+                  ),
+                ),
+              ),
+      child: SizedBox(
+        height: 300,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            if (listing.imageUrls.isEmpty)
+              ColoredBox(
+                color: colors.surfaceContainerHighest,
+                child: Icon(Icons.phone_android, size: 80, color: colors.primary),
+              )
+            else
+              CachedNetworkImage(
+                imageUrl: listing.imageUrls.first,
+                fit: BoxFit.contain,
+                errorWidget: (_, __, ___) => ColoredBox(
+                  color: colors.surfaceContainerHighest,
+                  child: Icon(Icons.broken_image_outlined, color: colors.onSurfaceVariant),
+                ),
+              ),
+            if (listing.imageUrls.length > 1)
+              Positioned(
+                left: PhoneKSpacing.md,
+                bottom: PhoneKSpacing.md,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: PhoneKColors.navy.withValues(alpha: 0.86),
+                    borderRadius: BorderRadius.circular(PhoneKRadius.pill),
+                  ),
+                  child: Text(
+                    '${listing.imageUrls.length} صور • اضغط للتكبير',
+                    style: const TextStyle(color: Colors.white, fontSize: 12),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
 
   Widget _thumbnails(BuildContext context) => SizedBox(height: 74, child: ListView.separated(
     scrollDirection: Axis.horizontal, padding: const EdgeInsets.all(10), itemCount: listing.imageUrls.length, separatorBuilder: (_, __) => const SizedBox(width: 8),
     itemBuilder: (_, i) => GestureDetector(onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => _PhotoGalleryScreen(images: listing.imageUrls, initialIndex: i, title: listing.title))), child: ClipRRect(borderRadius: BorderRadius.circular(8), child: CachedNetworkImage(imageUrl: listing.imageUrls[i], width: 82, height: 58, fit: BoxFit.cover))),
   ));
 
-  Widget _section(String text) => Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(text, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)));
+  Widget _section(String text) => Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(text, style: PhoneKTypography.sectionTitle.copyWith(color: Theme.of(context).colorScheme.onSurface)));
 
   Widget _specs() {
     final rows = <MapEntry<String, String>>[
@@ -179,9 +240,9 @@ class _PhoneDetailsScreenState extends State<PhoneDetailsScreen> {
   }
 
   Widget _contactBar(BuildContext context) { final offline=context.watch<AppState>().isOffline; return Container(
-    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9), decoration: const BoxDecoration(color: AppColors.surface, border: Border(top: BorderSide(color: Colors.white12))),
+    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9), decoration: BoxDecoration(color: Theme.of(context).colorScheme.surface, border: Border(top: BorderSide(color: Theme.of(context).colorScheme.outlineVariant))),
     child: SafeArea(top: false, child: Row(children: [
-      _action(Icons.call, 'اتصال', offline?()=>_offlineMessage(context):() => _tel(context)), _action(Icons.chat, 'واتساب', offline?()=>_offlineMessage(context):() => _whatsapp(context)),
+      _action(context, Icons.call, 'اتصال', offline?()=>_offlineMessage(context):() => _tel(context)), _action(context, Icons.chat, 'واتساب', offline?()=>_offlineMessage(context):() => _whatsapp(context)),
       Expanded(child: ElevatedButton.icon(onPressed: offline?()=>_offlineMessage(context):() { _recordContact(); Navigator.push(context, MaterialPageRoute(builder: (_) => ChatScreen(listing: listing))); }, icon: const Icon(Icons.forum, size: 18), label: const Text('محادثة'))),
       if (!listing.priceOnCall) ...[const SizedBox(width: 7), Expanded(child: OutlinedButton(onPressed: offline?()=>_offlineMessage(context):() => _offer(context), child: const Text('تقديم عرض')))],
     ])),
@@ -190,7 +251,26 @@ class _PhoneDetailsScreenState extends State<PhoneDetailsScreen> {
 
   void _offlineMessage(BuildContext context)=>ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('تحتاج إلى اتصال بالإنترنت')));
 
-  Widget _action(IconData icon, String label, VoidCallback onTap) => Padding(padding: const EdgeInsets.only(left: 4), child: InkWell(onTap: onTap, child: Padding(padding: const EdgeInsets.all(5), child: Column(mainAxisSize: MainAxisSize.min, children: [Icon(icon, color: AppColors.gold), Text(label, style: const TextStyle(fontSize: 10))]))));
+  Widget _action(BuildContext context, IconData icon, String label, VoidCallback onTap) =>
+      Padding(
+        padding: const EdgeInsets.only(left: PhoneKSpacing.xs),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(PhoneKRadius.md),
+          child: Padding(
+            padding: const EdgeInsets.all(PhoneKSpacing.sm),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(icon, color: Theme.of(context).colorScheme.primary),
+                Text(label, style: PhoneKTypography.helper.copyWith(
+                  color: Theme.of(context).colorScheme.onSurface,
+                )),
+              ],
+            ),
+          ),
+        ),
+      );
 
   Future<void> _recordContact() async { try { await context.read<AppState>().recordListingEvent(listing.id,'contact'); } catch (_) {} }
 
