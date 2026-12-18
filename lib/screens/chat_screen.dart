@@ -384,10 +384,11 @@ class _ChatScreenState extends State<ChatScreen> {
               padding: const EdgeInsets.symmetric(horizontal: PhoneKSpacing.sm, vertical: PhoneKSpacing.sm),
               child: Row(children: [
                 IconButton(
+                  tooltip: 'إرسال الموقع الحالي',
                   icon: Icon(Icons.location_on_outlined, color: Theme.of(context).colorScheme.primary),
                   onPressed: _threadId == null ? null : _sendLocation,
                 ),
-                IconButton(onPressed: _toggleRecording, icon: Icon(Icons.mic, color: Theme.of(context).colorScheme.primary)),
+                IconButton(tooltip: _recording ? 'إيقاف التسجيل' : 'تسجيل رسالة صوتية', onPressed: _toggleRecording, icon: Icon(Icons.mic, color: Theme.of(context).colorScheme.primary)),
                 Expanded(child: TextField(controller: _controller, decoration: const InputDecoration(hintText: 'اكتب رسالتك...'), onSubmitted: (_) => _send())),
                 const SizedBox(width: 6),
                 CircleAvatar(backgroundColor: Theme.of(context).colorScheme.primary, child: IconButton(tooltip: 'إرسال الرسالة', icon: Icon(Icons.send, color: Theme.of(context).colorScheme.onPrimary, size: 18), onPressed: _send)),
