@@ -49,7 +49,7 @@ Font family: Arial with Noto Sans Arabic, Tahoma, and sans-serif fallbacks.
 - Visible focus, disabled, error, loading, empty, and success states.
 
 ## Responsive targets
-Validate at widths 360 px, 390 px, and 768 px. Avoid horizontal overflow and preserve readable content widths.
+Validate at widths 360 px, 390 px, and 768 px. The tablet breakpoint is 600 px; listing grids use 2 columns below it and 3 columns from it upward. Grid aspect ratios are centralized in `PhoneKGridMetrics`. Avoid horizontal overflow and preserve readable content widths.
 
 ## Trust and social proof
 Use actual backend values only. Seller badges must be backed by the merchant-level rules. Completed sales, views, and activity indicators must be sourced from real records. Hide unavailable metrics rather than fabricating them.
