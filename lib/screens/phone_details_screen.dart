@@ -99,7 +99,7 @@ class _PhoneDetailsScreenState extends State<PhoneDetailsScreen> {
                   _chip(context, 'الكرتونة', listing.hasBox), _chip(context, 'الشاحن', listing.hasCharger), _chip(context, 'الفاتورة', listing.hasInvoice), _chip(context, 'السماعة', listing.hasEarphones),
                 ]),
                 if (listing.damageNotes?.trim().isNotEmpty == true) ...[
-                  const SizedBox(height: 18), _section(context, 'ملاحظات الأعطال'), Text(listing.damageNotes!, style: const TextStyle(color: AppColors.danger, height: 1.5)),
+                  const SizedBox(height: 18), _section(context, 'ملاحظات الأعطال'), Text(listing.damageNotes!, style: const TextStyle(color: PhoneKColors.danger, height: 1.5)),
                 ],
                 const SizedBox(height: 18), _section(context, 'الوصف'),
                 Text(listing.description.isEmpty ? 'لا يوجد وصف إضافي.' : listing.description, style: const TextStyle(height: 1.5)),
@@ -506,7 +506,7 @@ class _ShareImageScreenState extends State<_ShareImageScreen> {
             const SizedBox(height: 30),
             Text(widget.listing.title, style: const TextStyle(fontSize: 48, fontWeight: FontWeight.bold, color: Colors.white)),
             const SizedBox(height: 20),
-            Text(widget.listing.priceOnCall ? 'اتصل للسعر' : AppFormatters.priceSDG(widget.listing.displayedPrice), style: const TextStyle(fontSize: 44, color: AppColors.gold, fontWeight: FontWeight.bold)),
+            Text(widget.listing.priceOnCall ? 'اتصل للسعر' : AppFormatters.priceSDG(widget.listing.displayedPrice), style: const TextStyle(fontSize: 44, color: PhoneKColors.gold, fontWeight: FontWeight.bold)),
             Text(widget.listing.city, style: const TextStyle(fontSize: 30, color: Colors.white70)),
             const Spacer(),
             const Text('PhoneK | فونك', style: TextStyle(fontSize: 32, color: PhoneKColors.gold, fontWeight: FontWeight.bold)),
