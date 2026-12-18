@@ -1,2 +1,2 @@
-request=2026-12-18-trust-first-design-release
-reason=Build and publish the merged Trust First PhoneK Android update
+request=2026-12-18-trust-first-owner-update-fix
+reason=Build and publish the merged owner sign-in update fix
