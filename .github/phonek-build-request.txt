@@ -1,2 +1,2 @@
-request=2026-12-18-trust-first-owner-update-fix
-reason=Build and publish the merged owner sign-in update fix
+request=2026-12-18-owner-device-binding-diagnostics
+reason=Build verified owner device binding and expose server rejection diagnostics
