@@ -1,5 +1,7 @@
 import 'dart:math';
 
+import 'package:flutter/foundation.dart';
+
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -52,17 +54,31 @@ class PhoneKUpdatePolicyService {
 
     if (ownerDeviceId == null || ownerDeviceId.isEmpty) {
       final isAdmin = await client.rpc('is_admin') == true;
-      if (!isAdmin) return row;
+      if (!isAdmin) {
+        throw const AuthException(
+          'حسابك مسجل، لكن Supabase لا يتعرف عليه كمدير فونك.',
+        );
+      }
 
       final currentDeviceId = await _deviceId();
-      await client
+      final claimed = await client
           .from('app_update_policy')
           .update({
             'owner_device_id': currentDeviceId,
             'updated_at': DateTime.now().toUtc().toIso8601String(),
           })
           .eq('singleton', true)
-          .isFilter('owner_device_id', null);
+          .isFilter('owner_device_id', null)
+          .select('owner_device_id')
+          .maybeSingle();
+
+      if (claimed == null ||
+          claimed['owner_device_id']?.toString() != currentDeviceId) {
+        throw StateError(
+          'لم يقبل الخادم تسجيل هذا الهاتف كجهاز المالك. '
+          'تحقق من صلاحيات التحديث وسياسة RLS.',
+        );
+      }
 
       return _readPolicy();
     }
@@ -88,7 +104,9 @@ class PhoneKUpdatePolicyService {
       if (ownerDeviceId == null || ownerDeviceId.isEmpty) return null;
       if (await _deviceId() != ownerDeviceId) return null;
       return ownerManifestUrl;
-    } catch (_) {
+    } catch (error, stackTrace) {
+      debugPrint('PhoneK update policy binding failed: $error');
+      debugPrintStack(stackTrace: stackTrace);
       return null;
     }
   }
