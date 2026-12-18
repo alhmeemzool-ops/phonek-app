@@ -224,7 +224,7 @@ jobs:
         env:
           # Keep direct patches for the two latest published bases so users
           # who skipped one Quick release can still update without full APK.
-          PHONEK_MAX_PATCH_BASES: 2
+          PHONEK_MAX_PATCH_BASES: 4
         run: |
           python3 tool/make_patches.py build --manifest latest-update.json --new-apk build/app/outputs/flutter-apk/app-release.apk --new-version-code "${{ steps.version.outputs.version_code }}" --output patch-results.json
 
