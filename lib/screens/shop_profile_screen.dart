@@ -80,7 +80,7 @@ class _ShopProfileScreenState extends State<ShopProfileScreen> {
             _info(Icons.schedule, 'ساعات العمل', _hours(_profile['shop_hours'])),
             if (payments.isNotEmpty) _info(Icons.payments_outlined, 'طرق الدفع', payments.join(' • ')),
             if (location.trim().isNotEmpty || (latitude != null && longitude != null))
-              ListTile(contentPadding: EdgeInsets.zero, leading: const Icon(Icons.map_outlined, color: Theme.of(context).colorScheme.primary), title: const Text('فتح موقع المتجر'), onTap: () => _open(location, latitude: latitude, longitude: longitude)),
+              ListTile(contentPadding: EdgeInsets.zero, leading: Icon(Icons.map_outlined, color: Theme.of(context).colorScheme.primary), title: const Text('فتح موقع المتجر'), onTap: () => _open(location, latitude: latitude, longitude: longitude)),
           ]))),
           const SizedBox(height: 10),
           Row(children: [
@@ -100,7 +100,7 @@ class _ShopProfileScreenState extends State<ShopProfileScreen> {
     );
   }
 
-  Widget _metric(String label, String value) => Column(children: [Text(value, style: PhoneKTypography.sectionTitle.copyWith(color: Theme.of(context).colorScheme.primary)), const SizedBox(height: 3), Text(label, style: const TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 11))]);
+  Widget _metric(String label, String value) => Column(children: [Text(value, style: PhoneKTypography.sectionTitle.copyWith(color: Theme.of(context).colorScheme.primary)), const SizedBox(height: 3), Text(label, style: PhoneKTypography.helper.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant))]);
   Widget _info(IconData icon, String title, String value) => ListTile(contentPadding: EdgeInsets.zero, leading: Icon(icon, color: AppColors.gold), title: Text(title, style: PhoneKTypography.helper.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant)), subtitle: Text(value, style: PhoneKTypography.body.copyWith(fontWeight: FontWeight.w600)));
   String _hours(dynamic value) {
     if (value is Map) {
