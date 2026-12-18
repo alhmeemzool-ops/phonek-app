@@ -119,14 +119,20 @@ jobs:
           from pathlib import Path
 
           manifest = json.loads(Path("update.json").read_text())
-          current_code = int(manifest.get("versionCode", 0))
+          owner_path = Path("owner-update.json")
+          owner_manifest = json.loads(owner_path.read_text()) if owner_path.exists() else {}
+          current_code = max(
+              int(manifest.get("versionCode", 0)),
+              int(owner_manifest.get("versionCode", 0)),
+          )
           pubspec = Path("pubspec.yaml").read_text()
           m = re.search(r"^version:\s*([0-9]+\.[0-9]+\.[0-9]+)\+([0-9]+)\s*$", pubspec, re.M)
           if not m:
               raise SystemExit("Cannot parse pubspec.yaml version")
           pub_name, pub_code = m.group(1), int(m.group(2))
           current_code = max(current_code, pub_code)
-          current_name = str(manifest.get("versionName", pub_name))
+          current_source = owner_manifest if int(owner_manifest.get("versionCode", 0)) >= int(manifest.get("versionCode", 0)) else manifest
+          current_name = str(current_source.get("versionName", pub_name))
           sem = re.fullmatch(r"(\d+)\.(\d+)\.(\d+)", current_name)
           if not sem:
               raise SystemExit(f"Invalid manifest versionName: {current_name}")
@@ -167,7 +173,42 @@ jobs:
         shell: bash
         run: |
           git fetch origin main
-          git show origin/main:update.json > latest-update.json || cp update.json latest-update.json
+          git show origin/main:update.json > latest-public-update.json || cp update.json latest-public-update.json
+          if git show origin/main:owner-update.json > latest-owner-update.json 2>/dev/null; then
+            python3 - <<'PY'
+          import json
+          from pathlib import Path
+          public=json.loads(Path("latest-public-update.json").read_text())
+          owner=json.loads(Path("latest-owner-update.json").read_text())
+          chosen=owner if int(owner.get("versionCode",0)) >= int(public.get("versionCode",0)) else public
+          Path("latest-update.json").write_text(json.dumps(chosen,ensure_ascii=False,indent=2)+"\n")
+          PY
+          else
+            cp latest-public-update.json latest-update.json
+          fi
+          update_mode=$(python3 - <<'PY'
+          import json, re, urllib.request
+          from pathlib import Path
+          try:
+              source = Path("lib/main.dart").read_text()
+              match = re.search(r"publishableKey:\s*'([^']+)'", source)
+              if not match:
+                  raise RuntimeError("Supabase publishable key not found")
+              request = urllib.request.Request(
+                  "https://hnuzqjotgmdgqjpbrqlb.supabase.co/rest/v1/app_update_policy?singleton=eq.true&select=mode",
+                  headers={"apikey": match.group(1)},
+              )
+              with urllib.request.urlopen(request, timeout=15) as response:
+                  rows = json.load(response)
+              print(rows[0].get("mode", "private") if rows else "private")
+          except Exception as error:
+              print("private")
+              print(f"Policy lookup failed closed: {error}")
+          PY
+          )
+          if [ "$update_mode" != "public" ]; then update_mode="private"; fi
+          echo "PhoneK update distribution mode: $update_mode"
+          echo "$update_mode" > update-distribution-mode.txt
 
       - name: Run incremental update tests
         if: env.SKIP_PATCHES != 'true'
@@ -294,12 +335,19 @@ jobs:
           VERSION_CODE: ${{ steps.version.outputs.version_code }}
         run: |
           apk_sha256="$(sha256sum build/app/outputs/flutter-apk/app-release.apk | awk '{print $1}')"
-          python3 tool/make_patches.py manifest --manifest latest-update.json --result patch-results.json --new-apk build/app/outputs/flutter-apk/app-release.apk --version-code "$VERSION_CODE" --version-name "$VERSION_NAME" --apk-url "https://github.com/alhmeemzool-ops/phonek-app/releases/download/quick-v${VERSION_NAME}/app-release.apk" --apk-sha256 "$apk_sha256" --release-prefix "https://github.com/alhmeemzool-ops/phonek-app/releases/download/quick-v${VERSION_NAME}/" --output update.json
+          python3 tool/make_patches.py manifest --manifest latest-update.json --result patch-results.json --new-apk build/app/outputs/flutter-apk/app-release.apk --version-code "$VERSION_CODE" --version-name "$VERSION_NAME" --apk-url "https://github.com/alhmeemzool-ops/phonek-app/releases/download/quick-v${VERSION_NAME}/app-release.apk" --apk-sha256 "$apk_sha256" --release-prefix "https://github.com/alhmeemzool-ops/phonek-app/releases/download/quick-v${VERSION_NAME}/" --output owner-update.json
+          if [ "$(cat update-distribution-mode.txt)" = "public" ]; then
+            cp owner-update.json update.json
+            echo "Public update manifest advanced to $VERSION_NAME."
+          else
+            echo "Private mode: public update.json remains unchanged."
+          fi
 
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add update.json
-          git commit -m "Update PhoneK quick update manifest"
+          git add owner-update.json
+          if [ "$(cat update-distribution-mode.txt)" = "public" ]; then git add update.json; fi
+          git commit -m "Update PhoneK owner update manifest"
           git status --short
           git reset --hard HEAD
 
