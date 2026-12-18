@@ -54,7 +54,7 @@ jobs:
     name: Secret scanning (full Git history)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
       - name: Scan repository and Git history with Gitleaks
@@ -67,7 +67,7 @@ jobs:
     name: CodeQL (Supabase TypeScript)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Initialize CodeQL
         uses: github/codeql-action/init@v3
         with:
@@ -82,7 +82,7 @@ jobs:
     name: Dependency and configuration vulnerability scan
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Scan dependencies and repository configuration
         uses: aquasecurity/trivy-action@v0.36.0
         with:
@@ -98,7 +98,7 @@ jobs:
     name: Supabase Edge Function type checks
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Set up Deno
         uses: denoland/setup-deno@v2
         with:
@@ -130,7 +130,7 @@ jobs:
           --health-timeout 5s
           --health-retries 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Install PostgreSQL client
         run: |
           sudo apt-get update

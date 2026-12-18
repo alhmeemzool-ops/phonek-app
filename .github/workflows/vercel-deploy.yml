@@ -47,7 +47,7 @@ jobs:
           else
             echo "configured=true" >> "$GITHUB_OUTPUT"
           fi
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         if: steps.credentials.outputs.configured == 'true'
       - name: Set up Flutter
         if: steps.credentials.outputs.configured == 'true'
