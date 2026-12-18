@@ -223,7 +223,7 @@ class _ChatScreenState extends State<ChatScreen> {
             width: double.infinity,
             color: Theme.of(context).colorScheme.surfaceContainerHighest,
             padding: const EdgeInsets.symmetric(vertical: PhoneKSpacing.sm),
-            child: const Text(
+            child: Text(
               'التقِ بالبائع في مكان عام ونهاري، ولا تدفع قبل المعاينة',
               textAlign: TextAlign.center,
               style: PhoneKTypography.helper.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
