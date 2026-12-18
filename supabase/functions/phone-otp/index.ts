@@ -411,6 +411,8 @@ Deno.serve(async (req) => {
       if (updated.error) throw new Error('Account session rotation failed');
     }
 
+    if (!userId) throw new Error('Account creation did not return a user ID');
+
     const profile = await admin.from('profiles').upsert({ id: userId, phone: phoneE164, phone_verified: true }, { onConflict: 'id' });
     if (profile.error) throw new Error('Profile verification update failed');
 

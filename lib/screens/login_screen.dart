@@ -7,6 +7,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../data/app_state.dart';
 import '../theme/app_theme.dart';
+import '../theme/design_tokens.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -130,18 +131,18 @@ class _LoginScreenState extends State<LoginScreen> {
       appBar: AppBar(title: const Text('تسجيل الدخول')),
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
+          padding: const EdgeInsets.all(PhoneKSpacing.xl),
           child: Column(
             children: [
-              const SizedBox(height: 36),
-              const Icon(Icons.phone_android, size: 72, color: AppColors.gold),
-              const SizedBox(height: 12),
-              const Text('فونك | PhoneK', style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: AppColors.gold)),
-              const SizedBox(height: 6),
-              const Text('سجّل دخولك برقم هاتفك عبر WhatsApp', textAlign: TextAlign.center, style: TextStyle(color: AppColors.textSecondary)),
-              const SizedBox(height: 28),
+              const SizedBox(height: PhoneKSpacing.xxxl),
+              Icon(Icons.phone_android, size: 72, color: Theme.of(context).colorScheme.primary),
+              const SizedBox(height: PhoneKSpacing.md),
+              Text('فونك | PhoneK', style: PhoneKTypography.pageTitle.copyWith(color: Theme.of(context).colorScheme.primary)),
+              const SizedBox(height: PhoneKSpacing.sm),
+              Text('سجّل دخولك برقم هاتفك عبر WhatsApp', textAlign: TextAlign.center, style: PhoneKTypography.body.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant)),
+              const SizedBox(height: PhoneKSpacing.xl),
               TextField(controller: _phoneController, keyboardType: TextInputType.phone, enabled: !_isLoading, decoration: const InputDecoration(labelText: 'رقم الهاتف', hintText: '2499XXXXXXXX', prefixIcon: Icon(Icons.phone_outlined))),
-              const SizedBox(height: 12),
+              const SizedBox(height: PhoneKSpacing.md),
               if (_codeSent) ...[
                 TextField(controller: _codeController, keyboardType: TextInputType.number, maxLength: 6, enabled: !_isLoading, decoration: const InputDecoration(labelText: 'رمز التحقق', hintText: '000000', prefixIcon: Icon(Icons.lock_outline), counterText: '')),
                 const SizedBox(height: 12),
@@ -150,8 +151,8 @@ class _LoginScreenState extends State<LoginScreen> {
               ] else ...[
                 SizedBox(width: double.infinity, child: ElevatedButton.icon(icon: const Icon(Icons.mark_chat_unread_outlined), label: Text(_isLoading ? 'جارٍ الإرسال...' : 'إرسال رمز عبر WhatsApp'), onPressed: _isLoading ? null : _sendCode)),
               ],
-              const SizedBox(height: 8),
-              const Divider(height: 32),
+              const SizedBox(height: PhoneKSpacing.sm),
+              const Divider(height: PhoneKSpacing.xxl),
               SizedBox(width: double.infinity, child: OutlinedButton.icon(icon: const Icon(Icons.g_mobiledata, size: 26), label: const Text('الدخول عبر Google'), onPressed: _isLoading ? null : _handleGoogleSignIn)),
               const SizedBox(height: 8),
               OutlinedButton(onPressed: _isLoading ? null : () => Navigator.pop(context), child: const Text('تصفح بدون تسجيل دخول')),

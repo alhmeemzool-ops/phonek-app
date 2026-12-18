@@ -7,6 +7,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../data/catalog_data.dart' as catalog;
 import '../models/phone_model.dart';
 import '../theme/app_theme.dart';
+import '../theme/design_tokens.dart';
 
 class ListingFormData {
   final String title;
@@ -48,13 +49,11 @@ class ListingForm extends StatefulWidget {
     this.initialListing,
     required this.submitLabel,
     required this.onSubmit,
-    this.onSaveDraft,
   });
 
   final PhoneListing? initialListing;
   final String submitLabel;
   final Future<void> Function(ListingFormData data) onSubmit;
-  final VoidCallback? onSaveDraft;
 
   @override
   State<ListingForm> createState() => _ListingFormState();
@@ -135,11 +134,11 @@ class _ListingFormState extends State<ListingForm> {
     return Form(
       key: _formKey,
       child: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(PhoneKSpacing.lg),
         children: [
           _label('صور الهاتف'),
           _imagePickerRow(),
-          const SizedBox(height: 16),
+          const SizedBox(height: PhoneKSpacing.lg),
           _label('الماركة'),
           DropdownButtonFormField<String>(
             value: _brand,
@@ -152,7 +151,7 @@ class _ListingFormState extends State<ListingForm> {
             decoration: const InputDecoration(hintText: 'اختر الماركة أولاً'),
             validator: (v) => v == null ? 'مطلوب' : null,
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: PhoneKSpacing.sm),
           Align(
             alignment: Alignment.centerRight,
             child: OutlinedButton.icon(
@@ -209,13 +208,13 @@ class _ListingFormState extends State<ListingForm> {
           SwitchListTile(contentPadding: EdgeInsets.zero, value: _acceptsSwap, onChanged: _saving ? null : (v)=>setState(()=>_acceptsSwap=v), title: const Text('أقبل التبديل بهاتف آخر', style: TextStyle(fontSize: 13))),
           _label('التخزين'),
           Wrap(
-            spacing: 8,
+            spacing: PhoneKSpacing.sm,
             children: _storageOptions.map((s) => ChoiceChip(
               label: Text(s), selected: _storage == s,
               onSelected: _saving ? null : (_) => setState(() => _storage = s),
             )).toList(),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: PhoneKSpacing.md),
           _label('الرام'),
           Wrap(
             spacing: 8,
@@ -229,7 +228,7 @@ class _ListingFormState extends State<ListingForm> {
             _label('صحة البطارية: $_batteryHealth%'),
             Slider(
               value: _batteryHealth.toDouble(), min: 50, max: 100, divisions: 50,
-              activeColor: AppColors.gold, label: '$_batteryHealth%',
+              activeColor: Theme.of(context).colorScheme.primary, label: '$_batteryHealth%',
               onChanged: _saving ? null : (v) => setState(() => _batteryHealth = v.round()),
             ),
           ],
@@ -282,15 +281,11 @@ class _ListingFormState extends State<ListingForm> {
             controller: _descController, enabled: !_saving, maxLines: 4,
             decoration: const InputDecoration(hintText: 'اكتب تفاصيل إضافية عن الهاتف...'),
           ),
-          const SizedBox(height: 24),
+          const SizedBox(height: PhoneKSpacing.xl),
           ElevatedButton(
             onPressed: _saving ? null : _submit,
             child: _saving ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2)) : Text(widget.submitLabel),
           ),
-          if (widget.onSaveDraft != null) ...[
-            const SizedBox(height: 10),
-            OutlinedButton(onPressed: _saving ? null : widget.onSaveDraft, child: const Text('حفظ كمسودة')),
-          ],
         ],
       ),
     );
@@ -298,7 +293,7 @@ class _ListingFormState extends State<ListingForm> {
 
   Widget _label(String text) => Padding(
     padding: const EdgeInsets.only(bottom: 6),
-    child: Text(text, style: const TextStyle(color: AppColors.textSecondary, fontSize: 13)),
+    child: Text(text, style: const TextStyle(color: PhoneKColors.textSecondary, fontSize: 13)),
   );
 
   Widget _modelPicker() {
@@ -319,7 +314,7 @@ class _ListingFormState extends State<ListingForm> {
             hintText: _brand == null ? 'اختر الماركة أولاً' : 'ابحث واختر اسم الهاتف',
             errorText: field.errorText, suffixIcon: const Icon(Icons.search),
           ),
-          child: Text(_phoneModel ?? 'اختر اسم الهاتف', style: TextStyle(color: _phoneModel == null ? AppColors.textSecondary : null)),
+          child: Text(_phoneModel ?? 'اختر اسم الهاتف', style: TextStyle(color: _phoneModel == null ? PhoneKColors.textSecondary : null)),
         ),
       ),
     );
@@ -361,12 +356,22 @@ class _ListingFormState extends State<ListingForm> {
     );
   }
 
-  Widget _addImageBox() => InkWell(
-    onTap: _pickImages,
-    child: Container(
-      width: 90, height: 90,
-      decoration: BoxDecoration(color: AppColors.surfaceLight, borderRadius: BorderRadius.circular(10), border: Border.all(color: Colors.white24)),
-      child: const Icon(Icons.add_a_photo, color: AppColors.gold),
+  Widget _addImageBox() => Semantics(
+    button: true,
+    label: 'إضافة صور للهاتف',
+    child: InkWell(
+      onTap: _pickImages,
+      borderRadius: BorderRadius.circular(PhoneKRadius.md),
+      child: Container(
+        width: 90,
+        height: 90,
+        decoration: BoxDecoration(
+          color: Theme.of(context).colorScheme.surfaceContainerHighest,
+          borderRadius: BorderRadius.circular(PhoneKRadius.md),
+          border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
+        ),
+        child: Icon(Icons.add_a_photo, color: Theme.of(context).colorScheme.primary),
+      ),
     ),
   );
 
@@ -375,7 +380,7 @@ class _ListingFormState extends State<ListingForm> {
       ClipRRect(
         borderRadius: BorderRadius.circular(10),
         child: Image.network(url, width: 90, height: 90, fit: BoxFit.cover,
-          errorBuilder: (_, __, ___) => const ColoredBox(color: AppColors.surfaceLight, child: SizedBox(width: 90, height: 90, child: Icon(Icons.broken_image))),
+          errorBuilder: (_, __, ___) => ColoredBox(color: Theme.of(context).colorScheme.surfaceContainerHighest, child: const SizedBox(width: 90, height: 90, child: Icon(Icons.broken_image))),
         ),
       ),
       _removeButton(() => setState(() => _existingImages.removeAt(index))),
@@ -391,7 +396,7 @@ class _ListingFormState extends State<ListingForm> {
           Container(
             width: 90, height: 90, clipBehavior: Clip.antiAlias,
             decoration: BoxDecoration(borderRadius: BorderRadius.circular(10)),
-            child: snapshot.hasData ? Image.memory(snapshot.data!, fit: BoxFit.cover) : const ColoredBox(color: AppColors.surfaceLight, child: Center(child: CircularProgressIndicator(strokeWidth: 2))),
+            child: snapshot.hasData ? Image.memory(snapshot.data!, fit: BoxFit.cover) : ColoredBox(color: Theme.of(context).colorScheme.surfaceContainerHighest, child: const Center(child: CircularProgressIndicator(strokeWidth: 2))),
           ),
           _removeButton(() => setState(() => _newImages.removeAt(index))),
         ],
@@ -484,7 +489,7 @@ Future<String?> showSearchablePicker(BuildContext context, {
   required String title, required Map<String, List<String>> groups, String? selectedValue,
 }) {
   return showModalBottomSheet<String>(
-    context: context, isScrollControlled: true, backgroundColor: AppColors.surface,
+    context: context, isScrollControlled: true, backgroundColor: Theme.of(context).colorScheme.surface,
     shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(18))),
     builder: (sheetContext) {
       String query = '';
@@ -513,11 +518,11 @@ Future<String?> showSearchablePicker(BuildContext context, {
                   Expanded(
                     child: ListView(
                       children: filteredGroups.entries.expand((entry) sync* {
-                        yield Padding(padding: const EdgeInsets.fromLTRB(16, 12, 16, 6), child: Text(entry.key, style: const TextStyle(color: AppColors.gold, fontWeight: FontWeight.bold)));
+                        yield Padding(padding: const EdgeInsets.fromLTRB(16, 12, 16, 6), child: Text(entry.key, style: TextStyle(color: Theme.of(context).colorScheme.primary, fontWeight: FontWeight.bold)));
                         for (final value in entry.value) {
                           yield ListTile(
                             title: Text(value),
-                            trailing: value == selectedValue ? const Icon(Icons.check, color: AppColors.gold) : null,
+                            trailing: value == selectedValue ? Icon(Icons.check, color: Theme.of(context).colorScheme.primary) : null,
                             onTap: () => Navigator.pop(sheetContext, value),
                           );
                         }

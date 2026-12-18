@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 class MerchantVisitorPreviewButton extends StatelessWidget {
   const MerchantVisitorPreviewButton({super.key, required this.onPressed});
 
-  final VoidCallback onPressed;
+  final VoidCallback? onPressed;
 
   @override
   Widget build(BuildContext context) {

@@ -1,173 +1,268 @@
 import 'package:flutter/material.dart';
+import 'design_tokens.dart';
 
-/// ألوان الهوية البصرية لتطبيق PhoneK
+/// Backwards-compatible semantic aliases used by existing PhoneK widgets.
+/// New UI should prefer PhoneKColors and the shared design tokens directly.
 class AppColors {
-  static const gold = Color(0xFFFFD700);
-  static const goldDark = Color(0xFFC9A800);
-  static const background = Color(0xFF000000);
-  static const surface = Color(0xFF1E1E1E);
-  static const surfaceLight = Color(0xFF2A2A2A);
-  static const danger = Color(0xFFE53935);
-  static const warning = Color(0xFFFFA726);
-  static const success = Color(0xFF43A047);
-  static const textPrimary = Colors.white;
-  static const textSecondary = Color(0xFFB0B0B0);
+  static const gold = PhoneKColors.gold;
+  static const goldDark = PhoneKColors.navy;
+  static const background = PhoneKColors.darkBackground;
+  static const surface = PhoneKColors.darkSurface;
+  static const surfaceLight = PhoneKColors.darkSurfaceMuted;
+  static const danger = PhoneKColors.danger;
+  static const warning = PhoneKColors.warning;
+  static const success = PhoneKColors.success;
+  static const textPrimary = PhoneKColors.darkTextPrimary;
+  static const textSecondary = PhoneKColors.darkTextSecondary;
 }
 
 class AppTheme {
-  static ThemeData get dark {
+  static ThemeData get light => _buildLightTheme();
+  static ThemeData get dark => _buildDarkTheme();
+
+  static ThemeData _buildLightTheme() {
+    const scheme = ColorScheme.light(
+      primary: PhoneKColors.navy,
+      onPrimary: Colors.white,
+      secondary: PhoneKColors.trustBlue,
+      onSecondary: Colors.white,
+      tertiary: PhoneKColors.gold,
+      surface: PhoneKColors.surface,
+      onSurface: PhoneKColors.textPrimary,
+      error: PhoneKColors.danger,
+      onError: Colors.white,
+    );
+
+    return _baseTheme(
+      scheme: scheme,
+      scaffoldBackground: PhoneKColors.background,
+      cardColor: PhoneKColors.surface,
+      inputFill: PhoneKColors.surfaceMuted,
+      primaryText: PhoneKColors.textPrimary,
+      secondaryText: PhoneKColors.textSecondary,
+      borderColor: PhoneKColors.border,
+      selectedNavigation: PhoneKColors.navy,
+      unselectedNavigation: PhoneKColors.textMuted,
+      buttonForeground: Colors.white,
+    );
+  }
+
+  static ThemeData _buildDarkTheme() {
+    const scheme = ColorScheme.dark(
+      primary: PhoneKColors.gold,
+      onPrimary: PhoneKColors.darkBackground,
+      secondary: Color(0xFF78AFC4),
+      onSecondary: PhoneKColors.darkBackground,
+      tertiary: PhoneKColors.gold,
+      surface: PhoneKColors.darkSurface,
+      onSurface: PhoneKColors.darkTextPrimary,
+      error: PhoneKColors.danger,
+      onError: Colors.white,
+    );
+
+    return _baseTheme(
+      scheme: scheme,
+      scaffoldBackground: PhoneKColors.darkBackground,
+      cardColor: PhoneKColors.darkSurface,
+      inputFill: PhoneKColors.darkSurfaceMuted,
+      primaryText: PhoneKColors.darkTextPrimary,
+      secondaryText: PhoneKColors.darkTextSecondary,
+      borderColor: PhoneKColors.darkBorder,
+      selectedNavigation: PhoneKColors.gold,
+      unselectedNavigation: PhoneKColors.darkTextSecondary,
+      buttonForeground: PhoneKColors.darkBackground,
+      brightness: Brightness.dark,
+    );
+  }
+
+  static ThemeData _baseTheme({
+    required ColorScheme scheme,
+    required Color scaffoldBackground,
+    required Color cardColor,
+    required Color inputFill,
+    required Color primaryText,
+    required Color secondaryText,
+    required Color borderColor,
+    required Color selectedNavigation,
+    required Color unselectedNavigation,
+    required Color buttonForeground,
+    Brightness brightness = Brightness.light,
+  }) {
+    final isDark = brightness == Brightness.dark;
+    final outline = OutlineInputBorder(
+      borderRadius: BorderRadius.circular(PhoneKRadius.md),
+      borderSide: BorderSide(color: borderColor),
+    );
+
     return ThemeData(
       useMaterial3: true,
-      brightness: Brightness.dark,
-      scaffoldBackgroundColor: AppColors.background,
-      primaryColor: AppColors.gold,
-      // استخدم خطًا متاحًا على المنصة مع بدائل عربية لتجنب ظهور الأحرف كعلامات استفهام على Web.
-      fontFamily: 'Arial',
-      fontFamilyFallback: const ['Noto Sans Arabic', 'Tahoma', 'sans-serif'],
-      colorScheme: const ColorScheme.dark(
-        primary: AppColors.gold,
-        secondary: AppColors.gold,
-        surface: AppColors.surface,
-        error: AppColors.danger,
+      brightness: brightness,
+      colorScheme: scheme,
+      scaffoldBackgroundColor: scaffoldBackground,
+      primaryColor: scheme.primary,
+      fontFamily: PhoneKTypography.fontFamily,
+      fontFamilyFallback: PhoneKTypography.fontFamilyFallback,
+      textTheme: (isDark ? ThemeData.dark() : ThemeData.light()).textTheme.apply(
+        bodyColor: primaryText,
+        displayColor: primaryText,
+        fontFamily: PhoneKTypography.fontFamily,
       ),
-      appBarTheme: const AppBarTheme(
-        backgroundColor: AppColors.surface,
+      appBarTheme: AppBarTheme(
+        backgroundColor: cardColor,
+        foregroundColor: primaryText,
+        surfaceTintColor: Colors.transparent,
         elevation: 0,
         centerTitle: true,
-        titleTextStyle: TextStyle(
-          color: AppColors.gold,
-          fontWeight: FontWeight.bold,
-          fontSize: 18,
-        ),
-        iconTheme: IconThemeData(color: AppColors.gold),
+        titleTextStyle: PhoneKTypography.sectionTitle.copyWith(color: primaryText),
+        iconTheme: IconThemeData(color: selectedNavigation),
       ),
       cardTheme: CardThemeData(
-        color: AppColors.surface,
-        elevation: 2,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        color: cardColor,
+        surfaceTintColor: Colors.transparent,
+        elevation: isDark ? 1 : 0,
+        margin: EdgeInsets.zero,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(PhoneKRadius.lg),
+          side: BorderSide(color: borderColor, width: isDark ? 0.6 : 0.8),
+        ),
       ),
-      bottomNavigationBarTheme: const BottomNavigationBarThemeData(
-        backgroundColor: AppColors.surface,
-        selectedItemColor: AppColors.gold,
-        unselectedItemColor: AppColors.textSecondary,
+      bottomNavigationBarTheme: BottomNavigationBarThemeData(
+        backgroundColor: cardColor,
+        selectedItemColor: selectedNavigation,
+        unselectedItemColor: unselectedNavigation,
         type: BottomNavigationBarType.fixed,
         showUnselectedLabels: true,
+        elevation: 8,
+      ),
+      navigationBarTheme: NavigationBarThemeData(
+        backgroundColor: cardColor,
+        indicatorColor: isDark
+            ? PhoneKColors.darkSurfaceMuted
+            : PhoneKColors.surfaceMuted,
+        labelTextStyle: WidgetStateProperty.resolveWith((states) {
+          return TextStyle(
+            fontSize: 11,
+            fontWeight: states.contains(WidgetState.selected)
+                ? FontWeight.w700
+                : FontWeight.w400,
+            color: states.contains(WidgetState.selected)
+                ? selectedNavigation
+                : unselectedNavigation,
+          );
+        }),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: AppColors.surfaceLight,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide.none,
+        fillColor: inputFill,
+        constraints: const BoxConstraints(minHeight: PhoneKControlSize.inputHeight),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: PhoneKSpacing.lg,
+          vertical: PhoneKSpacing.md,
         ),
-        hintStyle: const TextStyle(color: AppColors.textSecondary),
+        hintStyle: TextStyle(color: secondaryText, fontSize: 14),
+        labelStyle: TextStyle(color: secondaryText, fontSize: 14),
+        border: outline,
+        enabledBorder: outline.copyWith(
+          borderSide: BorderSide(color: borderColor),
+        ),
+        focusedBorder: outline.copyWith(
+          borderSide: BorderSide(color: scheme.primary, width: 1.5),
+        ),
+        errorBorder: outline.copyWith(
+          borderSide: const BorderSide(color: PhoneKColors.danger),
+        ),
+        focusedErrorBorder: outline.copyWith(
+          borderSide: const BorderSide(color: PhoneKColors.danger, width: 1.5),
+        ),
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
-          backgroundColor: AppColors.gold,
-          foregroundColor: Colors.black,
-          padding: const EdgeInsets.symmetric(vertical: 14),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-          textStyle: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+          minimumSize: const Size(0, PhoneKControlSize.buttonHeight),
+          backgroundColor: scheme.primary,
+          foregroundColor: buttonForeground,
+          disabledBackgroundColor: isDark
+              ? PhoneKColors.darkSurfaceMuted
+              : PhoneKColors.border,
+          disabledForegroundColor: secondaryText,
+          padding: const EdgeInsets.symmetric(horizontal: PhoneKSpacing.lg),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(PhoneKRadius.md),
+          ),
+          textStyle: PhoneKTypography.button,
+          elevation: 0,
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
-          foregroundColor: AppColors.gold,
-          side: const BorderSide(color: AppColors.gold),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          minimumSize: const Size(0, PhoneKControlSize.buttonHeight),
+          foregroundColor: scheme.primary,
+          side: BorderSide(color: scheme.primary),
+          padding: const EdgeInsets.symmetric(horizontal: PhoneKSpacing.lg),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(PhoneKRadius.md),
+          ),
+          textStyle: PhoneKTypography.button,
+        ),
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(
+          minimumSize: const Size(PhoneKControlSize.minimumTapTarget,
+              PhoneKControlSize.minimumTapTarget),
+          foregroundColor: scheme.secondary,
+          textStyle: PhoneKTypography.button,
+        ),
+      ),
+      iconButtonTheme: IconButtonThemeData(
+        style: IconButton.styleFrom(
+          minimumSize: const Size(PhoneKControlSize.minimumTapTarget,
+              PhoneKControlSize.minimumTapTarget),
+          tapTargetSize: MaterialTapTargetSize.padded,
         ),
       ),
       chipTheme: ChipThemeData(
-        backgroundColor: AppColors.surfaceLight,
-        selectedColor: AppColors.gold,
-        labelStyle: const TextStyle(color: AppColors.textPrimary, fontSize: 13),
-        secondaryLabelStyle: const TextStyle(color: Colors.black, fontSize: 13),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        backgroundColor: inputFill,
+        selectedColor: isDark
+            ? PhoneKColors.darkSurfaceMuted
+            : PhoneKColors.surfaceMuted,
+        labelStyle: TextStyle(color: primaryText, fontSize: 12),
+        secondaryLabelStyle: TextStyle(color: primaryText, fontSize: 12),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(PhoneKRadius.pill),
+          side: BorderSide(color: borderColor),
+        ),
+        side: BorderSide(color: borderColor),
+      ),
+      dividerTheme: DividerThemeData(
+        color: borderColor,
+        thickness: 0.8,
+        space: PhoneKSpacing.lg,
       ),
       snackBarTheme: SnackBarThemeData(
-        backgroundColor: AppColors.surfaceLight,
-        contentTextStyle: const TextStyle(color: AppColors.textPrimary),
+        backgroundColor: isDark ? PhoneKColors.darkSurfaceMuted : PhoneKColors.navy,
+        contentTextStyle: const TextStyle(color: Colors.white, fontSize: 14),
         behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-      ),
-      dividerColor: Colors.white12,
-    );
-  }
-
-
-  static ThemeData get light {
-    return dark.copyWith(
-      brightness: Brightness.light,
-      scaffoldBackgroundColor: Colors.white,
-      textTheme: ThemeData.light().textTheme.apply(bodyColor: const Color(0xFF202020), displayColor: const Color(0xFF202020)),
-      primaryTextTheme: ThemeData.light().primaryTextTheme.apply(bodyColor: const Color(0xFF202020), displayColor: const Color(0xFF202020)),
-      iconTheme: const IconThemeData(color: Color(0xFF444444)),
-      listTileTheme: const ListTileThemeData(textColor: Color(0xFF202020), iconColor: AppColors.goldDark),
-      primaryColor: AppColors.goldDark,
-      colorScheme: const ColorScheme.light(
-        primary: AppColors.goldDark,
-        secondary: AppColors.goldDark,
-        surface: Color(0xFFF7F7F7),
-        error: AppColors.danger,
-        onPrimary: Colors.black,
-        onSecondary: Colors.black,
-        onSurface: Color(0xFF202020),
-      ),
-      appBarTheme: const AppBarTheme(
-        backgroundColor: Colors.white,
-        foregroundColor: Color(0xFF202020),
-        elevation: 0,
-        centerTitle: true,
-        titleTextStyle: TextStyle(color: Color(0xFF202020), fontWeight: FontWeight.bold, fontSize: 18),
-        iconTheme: IconThemeData(color: AppColors.goldDark),
-      ),
-      cardTheme: CardThemeData(
-        color: const Color(0xFFF7F7F7),
-        elevation: 1,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-      ),
-      bottomNavigationBarTheme: const BottomNavigationBarThemeData(
-        backgroundColor: Colors.white,
-        selectedItemColor: AppColors.goldDark,
-        unselectedItemColor: Color(0xFF777777),
-        type: BottomNavigationBarType.fixed,
-        showUnselectedLabels: true,
-      ),
-      inputDecorationTheme: InputDecorationTheme(
-        filled: true,
-        fillColor: const Color(0xFFF1F1F1),
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
-        hintStyle: const TextStyle(color: Color(0xFF777777)),
-      ),
-      elevatedButtonTheme: ElevatedButtonThemeData(
-        style: ElevatedButton.styleFrom(
-          backgroundColor: AppColors.gold,
-          foregroundColor: Colors.black,
-          padding: const EdgeInsets.symmetric(vertical: 14),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-          textStyle: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(PhoneKRadius.md),
         ),
       ),
-      outlinedButtonTheme: OutlinedButtonThemeData(
-        style: OutlinedButton.styleFrom(foregroundColor: AppColors.goldDark, side: const BorderSide(color: AppColors.goldDark)),
+      progressIndicatorTheme: ProgressIndicatorThemeData(
+        color: scheme.primary,
+        linearTrackColor: inputFill,
       ),
-      chipTheme: ChipThemeData(
-        backgroundColor: const Color(0xFFF1F1F1),
-        selectedColor: AppColors.gold,
-        labelStyle: const TextStyle(color: Color(0xFF202020), fontSize: 13),
-        secondaryLabelStyle: const TextStyle(color: Colors.black, fontSize: 13),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      switchTheme: SwitchThemeData(
+        thumbColor: WidgetStateProperty.resolveWith((states) =>
+            states.contains(WidgetState.selected) ? scheme.primary : secondaryText),
+        trackColor: WidgetStateProperty.resolveWith((states) =>
+            states.contains(WidgetState.selected)
+                ? scheme.primary.withValues(alpha: 0.25)
+                : inputFill),
       ),
-      snackBarTheme: SnackBarThemeData(
-        backgroundColor: const Color(0xFF303030),
-        contentTextStyle: const TextStyle(color: Colors.white),
-        behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+      listTileTheme: ListTileThemeData(
+        iconColor: scheme.secondary,
+        textColor: primaryText,
+        minLeadingWidth: PhoneKSpacing.xl,
       ),
-      dividerColor: const Color(0xFFE0E0E0),
+      dividerColor: borderColor,
     );
   }
 }

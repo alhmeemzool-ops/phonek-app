@@ -28,7 +28,7 @@ test('PhoneK Flutter web app completes startup and renders its home screen', asy
   expect(uncaughtErrors).toEqual([]);
 });
 
-test('PhoneK home screen fits a narrow mobile viewport', async ({ page }) => {
+test('PhoneK home screen fits mobile, standard, and tablet viewports', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');
   await expect(page.locator('flt-glass-pane')).toBeAttached({ timeout: 45_000 });
@@ -37,9 +37,15 @@ test('PhoneK home screen fits a narrow mobile viewport', async ({ page }) => {
     timeout: 20_000,
   });
 
-  const viewport = await page.evaluate(() => ({
-    width: document.documentElement.clientWidth,
-    scrollWidth: document.documentElement.scrollWidth,
-  }));
-  expect(viewport.scrollWidth).toBeLessThanOrEqual(viewport.width + 1);
+  for (const width of [360, 390, 768]) {
+    await page.setViewportSize({ width, height: 900 });
+    const viewport = await page.evaluate(() => ({
+      width: document.documentElement.clientWidth,
+      scrollWidth: document.documentElement.scrollWidth,
+    }));
+    expect(viewport.scrollWidth, `horizontal overflow at ${width}px`).toBeLessThanOrEqual(
+      viewport.width + 1,
+    );
+    await expect(page.getByText('فونك | PhoneK', { exact: true })).toBeVisible();
+  }
 });

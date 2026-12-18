@@ -32,6 +32,10 @@ Deno.serve(async (req) => {
   const authClient = createClient(supabaseUrl, anonKey, {
     auth: { autoRefreshToken: false, persistSession: false },
   });
+  // Privileged queries stay server-side and use the service-role secret only.
+  const admin = createClient(supabaseUrl, serviceRoleKey, {
+    auth: { autoRefreshToken: false, persistSession: false },
+  });
   const { data: authData, error: authError } = await authClient.auth.getUser(bearer);
   const user = authData.user;
   if (authError || !user) return reply({ error: "unauthorized" }, 401);
@@ -81,7 +85,7 @@ Deno.serve(async (req) => {
   try {
     const admins = await admin.from("profiles").select("id").eq("is_admin", true);
     if (admins.error) throw new Error("admin_lookup_failed");
-    const recipients = [...new Set((admins.data ?? []).map((row) => String(row.id)))]
+    const recipients = [...new Set((admins.data ?? []).map((row: { id: string }) => String(row.id)))]
       .filter((id) => id !== user.id);
     if (!recipients.length) return reply({ ok: true, recorded: true, devices: 0 });
 
@@ -122,7 +126,7 @@ Deno.serve(async (req) => {
     if (!oauth.ok || !oauthBody.access_token) throw new Error("firebase_oauth_failed");
 
     const display = phone || email || user.id;
-    const results = await Promise.allSettled(tokens.data.map(async (row) => {
+    const results = await Promise.allSettled(tokens.data.map(async (row: { id: string; token: string }) => {
       const response = await fetch(
         `https://fcm.googleapis.com/v1/projects/${projectId}/messages:send`,
         {
@@ -159,7 +163,7 @@ Deno.serve(async (req) => {
         throw new Error(`fcm_send_failed_${response.status}`);
       }
     }));
-    const failed = results.filter((result) => result.status === "rejected").length;
+    const failed = results.filter((result: PromiseSettledResult<void>) => result.status === "rejected").length;
     return reply({ ok: true, recorded: true, devices: tokens.data.length - failed, failed });
   } catch (error) {
     console.error("New-user push delivery failed", error instanceof Error ? error.message : "unknown");

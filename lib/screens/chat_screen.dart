@@ -13,6 +13,7 @@ import '../data/app_state.dart';
 import '../models/chat_model.dart';
 import '../models/phone_model.dart';
 import '../theme/app_theme.dart';
+import '../theme/design_tokens.dart';
 import '../utils/formatters.dart';
 
 class ChatScreen extends StatefulWidget {
@@ -211,8 +212,8 @@ class _ChatScreenState extends State<ChatScreen> {
       appBar: AppBar(
         title: Column(
           children: [
-            Text(widget.thread?.otherUserName ?? widget.listing?.seller.name ?? 'مستخدم PhoneK', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
-            Text(widget.listing?.title ?? widget.thread?.phoneTitle ?? 'إعلان PhoneK', style: const TextStyle(fontSize: 13, color: AppColors.textSecondary)),
+            Text(widget.thread?.otherUserName ?? widget.listing?.seller.name ?? 'مستخدم PhoneK', style: PhoneKTypography.sectionTitle),
+            Text(widget.listing?.title ?? widget.thread?.phoneTitle ?? 'إعلان PhoneK', style: PhoneKTypography.helper.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant)),
           ],
         ),
       ),
@@ -220,22 +221,22 @@ class _ChatScreenState extends State<ChatScreen> {
         children: [
           Container(
             width: double.infinity,
-            color: AppColors.surfaceLight,
-            padding: const EdgeInsets.symmetric(vertical: 6),
-            child: const Text(
+            color: Theme.of(context).colorScheme.surfaceContainerHighest,
+            padding: const EdgeInsets.symmetric(vertical: PhoneKSpacing.sm),
+            child: Text(
               'التقِ بالبائع في مكان عام ونهاري، ولا تدفع قبل المعاينة',
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
+              style: PhoneKTypography.helper.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
             ),
           ),
           Expanded(
             child: _loading
-                ? const Center(child: CircularProgressIndicator(color: AppColors.gold))
+                ? Center(child: CircularProgressIndicator(color: Theme.of(context).colorScheme.primary))
                 : _messages.isEmpty
-                    ? const Center(child: Text('ابدأ المحادثة الآن', style: TextStyle(color: AppColors.textSecondary)))
+                    ? Center(child: Text('ابدأ المحادثة الآن', style: PhoneKTypography.body.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant)))
                     : ListView.builder(
                     controller: _scrollController,
-                    padding: const EdgeInsets.all(12),
+                    padding: const EdgeInsets.all(PhoneKSpacing.md),
                     itemCount: _messages.length,
                     itemBuilder: (context, index) => _buildBubble(_messages[index]),
                   ),
@@ -248,14 +249,15 @@ class _ChatScreenState extends State<ChatScreen> {
 
   Widget _buildBubble(ChatMessage m) {
     final isMe = m.senderId == context.read<AppState>().currentUser?.id;
+    final colors = Theme.of(context).colorScheme;
     return Align(
       alignment: isMe ? Alignment.centerRight : Alignment.centerLeft,
       child: Container(
-        margin: const EdgeInsets.only(bottom: 10),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+        margin: const EdgeInsets.only(bottom: PhoneKSpacing.md),
+        padding: const EdgeInsets.symmetric(horizontal: PhoneKSpacing.lg, vertical: PhoneKSpacing.md),
         constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.78),
         decoration: BoxDecoration(
-          color: isMe ? AppColors.gold : AppColors.surfaceLight,
+          color: isMe ? colors.primary : colors.surfaceContainerHighest,
           borderRadius: BorderRadius.only(
             topLeft: const Radius.circular(18),
             topRight: const Radius.circular(18),
@@ -290,14 +292,14 @@ class _ChatScreenState extends State<ChatScreen> {
               ]),
             ] else if(m.type==MessageType.voice) ...[
               Row(mainAxisSize:MainAxisSize.min,children:[IconButton(onPressed:()=>_playVoice(m),icon:Icon(_playingMessageId==m.id?Icons.pause_circle:Icons.play_circle)),Text(_duration((m.payload?['duration_seconds'] as num?)?.toInt()??0))]),
-            ] else Text(m.displayText, style: TextStyle(color: isMe ? Colors.black : Colors.white, fontSize: 15, height: 1.45)),
+            ] else Text(m.displayText, style: PhoneKTypography.body.copyWith(color: isMe ? colors.onPrimary : colors.onSurface)),
             const SizedBox(height: 2),
             Row(
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
                   AppFormatters.timeAgo(m.timestamp),
-                  style: TextStyle(fontSize: 11, color: isMe ? Colors.black54 : AppColors.textSecondary),
+                  style: PhoneKTypography.helper.copyWith(color: isMe ? colors.onPrimary.withValues(alpha: 0.72) : colors.onSurfaceVariant),
                 ),
                 if (isMe) ...[
                   const SizedBox(width: 4),
@@ -322,7 +324,7 @@ class _ChatScreenState extends State<ChatScreen> {
       const Text('عرض تبديل',style:TextStyle(fontWeight:FontWeight.bold)),
       Text('الموديل: '+(p['model']?.toString()??'—')),Text('الحالة: '+(p['condition']?.toString()??'—')),
       Text((p['diff_amount']??0).toString()=='0'?'بدون فرق':(p['diff_direction']=='pay'?'أدفع الفرق: ':'أطلب الفرق: ')+(p['diff_amount']??0).toString()+' ج.س'),
-      const SizedBox(height:4),Text(statusText,style:const TextStyle(color:AppColors.gold,fontWeight:FontWeight.bold)),
+      const SizedBox(height: PhoneKSpacing.xs),Text(statusText,style:PhoneKTypography.body.copyWith(color:Theme.of(context).colorScheme.primary,fontWeight:FontWeight.bold)),
       if(sellerIsCurrent&&status=='pending')Row(children:[TextButton(onPressed:()=>_respondSwap(m,true),child:const Text('قبول')),TextButton(onPressed:()=>_respondSwap(m,false),child:const Text('رفض'))]),
     ]);
   }
@@ -340,10 +342,10 @@ class _ChatScreenState extends State<ChatScreen> {
           if (!_loading)
             SingleChildScrollView(
               scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 8),
+              padding: const EdgeInsets.symmetric(horizontal: PhoneKSpacing.sm),
               child: Row(
                 children: quick.map((text) => Padding(
-                  padding: const EdgeInsets.only(left: 6),
+                  padding: const EdgeInsets.only(left: PhoneKSpacing.sm),
                   child: ActionChip(
                     label: Text(text),
                     onPressed: _threadId == null ? null : () => _send(messageText: text),
@@ -353,7 +355,7 @@ class _ChatScreenState extends State<ChatScreen> {
             ),
           if (_recording || _recordedPath != null)
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              padding: const EdgeInsets.symmetric(horizontal: PhoneKSpacing.md, vertical: PhoneKSpacing.sm),
               child: Row(children: [
                 if (_recording) const Icon(Icons.fiber_manual_record, color: Colors.red, size: 12),
                 const SizedBox(width: 6),
@@ -379,16 +381,17 @@ class _ChatScreenState extends State<ChatScreen> {
             ),
           if (!_recording && _recordedPath == null)
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+              padding: const EdgeInsets.symmetric(horizontal: PhoneKSpacing.sm, vertical: PhoneKSpacing.sm),
               child: Row(children: [
                 IconButton(
-                  icon: const Icon(Icons.location_on_outlined, color: AppColors.gold),
+                  tooltip: 'إرسال الموقع الحالي',
+                  icon: Icon(Icons.location_on_outlined, color: Theme.of(context).colorScheme.primary),
                   onPressed: _threadId == null ? null : _sendLocation,
                 ),
-                IconButton(onPressed: _toggleRecording, icon: const Icon(Icons.mic, color: AppColors.gold)),
+                IconButton(tooltip: _recording ? 'إيقاف التسجيل' : 'تسجيل رسالة صوتية', onPressed: _toggleRecording, icon: Icon(Icons.mic, color: Theme.of(context).colorScheme.primary)),
                 Expanded(child: TextField(controller: _controller, decoration: const InputDecoration(hintText: 'اكتب رسالتك...'), onSubmitted: (_) => _send())),
                 const SizedBox(width: 6),
-                CircleAvatar(backgroundColor: AppColors.gold, child: IconButton(icon: const Icon(Icons.send, color: Colors.black, size: 18), onPressed: _send)),
+                CircleAvatar(backgroundColor: Theme.of(context).colorScheme.primary, child: IconButton(tooltip: 'إرسال الرسالة', icon: Icon(Icons.send, color: Theme.of(context).colorScheme.onPrimary, size: 18), onPressed: _send)),
               ]),
             ),
         ],

@@ -6,6 +6,7 @@ import '../data/app_state.dart';
 import '../models/phone_model.dart';
 import '../utils/friendly_error.dart';
 import '../widgets/listing_form.dart';
+import '../theme/design_tokens.dart';
 
 class AddPhoneScreen extends StatelessWidget {
   const AddPhoneScreen({super.key});
@@ -74,13 +75,10 @@ class AddPhoneScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('إضافة هاتف')),
+      appBar: AppBar(title: Text('إضافة هاتف', style: PhoneKTypography.sectionTitle)),
       body: ListingForm(
         submitLabel: 'نشر الإعلان',
         onSubmit: (data) => _submit(context, data),
-        onSaveDraft: () => ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('حفظ المسودة سيُفعّل مع نظام الإعلانات القادم')),
-        ),
       ),
     );
   }
