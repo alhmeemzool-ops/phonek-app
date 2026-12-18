@@ -99,6 +99,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                     : const Icon(Icons.send),
               ),
             ),
+            onChanged: (_) => setState(() {}),
             onSubmitted: _runUpdateCommand,
           ),
         ]),
