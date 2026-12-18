@@ -66,7 +66,7 @@ class _PhoneDetailsScreenState extends State<PhoneDetailsScreen> {
             ),
           if (!isOwner)
             IconButton(
-              icon: Icon(state.isFavorite(listing.id) ? Icons.favorite : Icons.favorite_border, color: state.isFavorite(listing.id) ? AppColors.danger : null),
+              icon: Icon(state.isFavorite(listing.id) ? Icons.favorite : Icons.favorite_border, color: state.isFavorite(listing.id) ? PhoneKColors.danger : null),
               onPressed: () => state.toggleFavorite(listing.id),
             ),
           IconButton(icon: const Icon(Icons.share), onPressed: () => _share(context)),
@@ -96,7 +96,7 @@ class _PhoneDetailsScreenState extends State<PhoneDetailsScreen> {
                 const SizedBox(height: 18),
                 _section(context, 'الملحقات'),
                 Wrap(spacing: 7, runSpacing: 7, children: [
-                  _chip('الكرتونة', listing.hasBox), _chip('الشاحن', listing.hasCharger), _chip('الفاتورة', listing.hasInvoice), _chip('السماعة', listing.hasEarphones),
+                  _chip(context, 'الكرتونة', listing.hasBox), _chip(context, 'الشاحن', listing.hasCharger), _chip(context, 'الفاتورة', listing.hasInvoice), _chip(context, 'السماعة', listing.hasEarphones),
                 ]),
                 if (listing.damageNotes?.trim().isNotEmpty == true) ...[
                   const SizedBox(height: 18), _section(context, 'ملاحظات الأعطال'), Text(listing.damageNotes!, style: const TextStyle(color: AppColors.danger, height: 1.5)),
@@ -230,7 +230,7 @@ class _PhoneDetailsScreenState extends State<PhoneDetailsScreen> {
       );
 
   String _warranty(WarrantyType w) => switch (w) { WarrantyType.none => 'بدون ضمان', WarrantyType.storeWarranty => 'ضمان متجر', WarrantyType.agentWarranty => 'ضمان وكيل رسمي' };
-  Widget _chip(String text, bool yes) => Chip(avatar: Icon(yes ? Icons.check_circle : Icons.cancel, size: 16, color: yes ? AppColors.success : AppColors.textSecondary), label: Text(text));
+  Widget _chip(BuildContext context, String text, bool yes) => Chip(avatar: Icon(yes ? Icons.check_circle : Icons.cancel, size: 16, color: yes ? PhoneKColors.success : Theme.of(context).colorScheme.onSurfaceVariant), label: Text(text));
 
   Widget _seller(BuildContext context) {
     final seller = listing.seller;
@@ -243,13 +243,13 @@ class _PhoneDetailsScreenState extends State<PhoneDetailsScreen> {
       borderRadius: BorderRadius.circular(12),
       onTap: seller.isShop && seller.id.isNotEmpty ? () => Navigator.push(context, MaterialPageRoute(builder: (_) => ShopProfileScreen(shopId: seller.id, initialSeller: seller))) : null,
       child: Card(child: Padding(padding: const EdgeInsets.all(12), child: Row(children: [
-        CircleAvatar(radius: 25, backgroundColor: AppColors.surfaceLight, child: seller.avatarUrl?.isNotEmpty == true ? ClipOval(child: Image.network(seller.avatarUrl!, width: 50, height: 50, fit: BoxFit.cover)) : Text(AppFormatters.firstChar(seller.name), style: const TextStyle(color: AppColors.gold))),
+        CircleAvatar(radius: 25, backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest, child: seller.avatarUrl?.isNotEmpty == true ? ClipOval(child: Image.network(seller.avatarUrl!, width: 50, height: 50, fit: BoxFit.cover)) : Text(AppFormatters.firstChar(seller.name), style: TextStyle(color: Theme.of(context).colorScheme.primary))),
         const SizedBox(width: 12),
         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [Flexible(child: Text(seller.name, style: const TextStyle(fontWeight: FontWeight.bold), overflow: TextOverflow.ellipsis)), if (seller.isVerifiedStore) ...[const SizedBox(width: 5), const Icon(Icons.verified, size: 16, color: Colors.lightBlueAccent)], if (merchantLevel > 0) ...[const SizedBox(width: 5), MerchantBadgeChip(level: merchantLevel, compact: true)]]),
-          const SizedBox(height: 3), Text(seller.isShop ? 'فتح صفحة المتجر' : seller.replySpeedLabel, style: const TextStyle(color: AppColors.textSecondary, fontSize: 12)),
+          const SizedBox(height: 3), Text(seller.isShop ? 'فتح صفحة المتجر' : seller.replySpeedLabel, style: PhoneKTypography.helper.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant)),
         ])),
-        if (seller.isShop) const Icon(Icons.chevron_left, color: AppColors.gold),
+        if (seller.isShop) Icon(Icons.chevron_left, color: Theme.of(context).colorScheme.primary),
       ]))),
     );
   }
@@ -442,9 +442,9 @@ class _PhoneDetailsScreenState extends State<PhoneDetailsScreen> {
   void _share(BuildContext context) {
     final deepLink = 'https://phonek.app/listing/${Uri.encodeComponent(listing.id)}';
     showModalBottomSheet<void>(context: context, builder: (sheetContext) => SafeArea(child: Wrap(children: [
-      ListTile(leading: const Icon(Icons.copy, color: AppColors.gold), title: const Text('نسخ رقم الإعلان'), onTap: () async { await Clipboard.setData(ClipboardData(text: listing.id)); if (sheetContext.mounted) Navigator.pop(sheetContext); }),
-      ListTile(leading: const Icon(Icons.share, color: AppColors.gold), title: const Text('مشاركة الإعلان'), onTap: () async { Navigator.pop(sheetContext); await Share.share('${listing.title}\n${listing.city}\n$deepLink'); }),
-      ListTile(leading: const Icon(Icons.image_outlined, color: AppColors.gold), title: const Text('مشاركة كصورة'), onTap: () { Navigator.pop(sheetContext); Navigator.push(context, MaterialPageRoute(builder: (_) => _ShareImageScreen(listing: listing, link: deepLink))); } ),
+      ListTile(leading: Icon(Icons.copy, color: Theme.of(sheetContext).colorScheme.primary), title: const Text('نسخ رقم الإعلان'), onTap: () async { await Clipboard.setData(ClipboardData(text: listing.id)); if (sheetContext.mounted) Navigator.pop(sheetContext); }),
+      ListTile(leading: Icon(Icons.share, color: Theme.of(sheetContext).colorScheme.primary), title: const Text('مشاركة الإعلان'), onTap: () async { Navigator.pop(sheetContext); await Share.share('${listing.title}\n${listing.city}\n$deepLink'); }),
+      ListTile(leading: Icon(Icons.image_outlined, color: Theme.of(sheetContext).colorScheme.primary), title: const Text('مشاركة كصورة'), onTap: () { Navigator.pop(sheetContext); Navigator.push(context, MaterialPageRoute(builder: (_) => _ShareImageScreen(listing: listing, link: deepLink))); } ),
     ])));
   }
 }
@@ -498,18 +498,18 @@ class _ShareImageScreenState extends State<_ShareImageScreen> {
       child: Directionality(
         textDirection: TextDirection.rtl,
         child: Container(
-          color: AppColors.surface,
+          color: PhoneKColors.navy,
           padding: const EdgeInsets.all(60),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             if (widget.listing.imageUrls.isNotEmpty)
               SizedBox(height: 650, width: 1080, child: Image.network(widget.listing.imageUrls.first, fit: BoxFit.contain)),
             const SizedBox(height: 30),
-            Text(widget.listing.title, style: const TextStyle(fontSize: 48, fontWeight: FontWeight.bold)),
+            Text(widget.listing.title, style: const TextStyle(fontSize: 48, fontWeight: FontWeight.bold, color: Colors.white)),
             const SizedBox(height: 20),
             Text(widget.listing.priceOnCall ? 'اتصل للسعر' : AppFormatters.priceSDG(widget.listing.displayedPrice), style: const TextStyle(fontSize: 44, color: AppColors.gold, fontWeight: FontWeight.bold)),
-            Text(widget.listing.city, style: const TextStyle(fontSize: 30, color: AppColors.textSecondary)),
+            Text(widget.listing.city, style: const TextStyle(fontSize: 30, color: Colors.white70)),
             const Spacer(),
-            const Text('PhoneK | فونك', style: TextStyle(fontSize: 32, color: AppColors.gold, fontWeight: FontWeight.bold)),
+            const Text('PhoneK | فونك', style: TextStyle(fontSize: 32, color: PhoneKColors.gold, fontWeight: FontWeight.bold)),
           ]),
         ),
       ),
