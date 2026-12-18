@@ -49,13 +49,11 @@ class ListingForm extends StatefulWidget {
     this.initialListing,
     required this.submitLabel,
     required this.onSubmit,
-    this.onSaveDraft,
   });
 
   final PhoneListing? initialListing;
   final String submitLabel;
   final Future<void> Function(ListingFormData data) onSubmit;
-  final VoidCallback? onSaveDraft;
 
   @override
   State<ListingForm> createState() => _ListingFormState();
@@ -288,10 +286,6 @@ class _ListingFormState extends State<ListingForm> {
             onPressed: _saving ? null : _submit,
             child: _saving ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2)) : Text(widget.submitLabel),
           ),
-          if (widget.onSaveDraft != null) ...[
-            const SizedBox(height: 10),
-            OutlinedButton(onPressed: _saving ? null : widget.onSaveDraft, child: const Text('حفظ كمسودة')),
-          ],
         ],
       ),
     );
