@@ -1,0 +1,58 @@
+# PhoneK — Trust First Design System
+
+Status: approved foundation; staged implementation.
+
+## Product principles
+- Make listing condition, price, location, and seller context easy to evaluate.
+- Use only real product data for views, completed sales, seller levels, and listing status.
+- Never imply verification, popularity, or trust without a verifiable source.
+- Mobile-first, RTL-first, and data-conscious.
+
+## Color tokens
+
+| Token | Light | Dark |
+|---|---|---|
+| Primary | #142B3A | #D5A928 |
+| Secondary | #23617A | #78AFC4 |
+| Accent | #D5A928 | #D5A928 |
+| Background | #F6F7F8 | #101820 |
+| Surface | #FFFFFF | #1B2933 |
+| Muted surface | #EEF1F3 | #263641 |
+| Border | #DCE2E6 | #354651 |
+| Main text | #17232D | #F3F5F6 |
+| Secondary text | #52616B | #B6C1C8 |
+| Success | #21845A | #21845A |
+| Warning | #B7791F | #B7791F |
+| Danger | #C43D3D | #C43D3D |
+| Info | #236A9A | #236A9A |
+
+## Typography
+Font family: Arial with Noto Sans Arabic, Tahoma, and sans-serif fallbacks.
+- Page title: 24 px / 700
+- Section title: 18 px / 700
+- Card title: 16 px / 600
+- Body: 14 px / 400
+- Helper: 12 px / 400
+- Price: 20 px / 700
+- Button: 14 px / 600
+
+## Spacing
+4, 8, 12, 16, 24, 32, 40 px.
+
+## Radius
+8, 12, 16, 20 px; pill radius for chips and status labels.
+
+## Controls
+- Primary button height: 48 px.
+- Input minimum height: 52 px.
+- Icon tap target: at least 48 × 48 px where layout allows.
+- Visible focus, disabled, error, loading, empty, and success states.
+
+## Responsive targets
+Validate at widths 360 px, 390 px, and 768 px. Avoid horizontal overflow and preserve readable content widths.
+
+## Trust and social proof
+Use actual backend values only. Seller badges must be backed by the merchant-level rules. Completed sales, views, and activity indicators must be sourced from real records. Hide unavailable metrics rather than fabricating them.
+
+## Implementation note
+The theme and token layer are the first implementation slice. Screen-by-screen adoption must replace legacy hard-coded values with semantic tokens and test each affected screen before production release.
