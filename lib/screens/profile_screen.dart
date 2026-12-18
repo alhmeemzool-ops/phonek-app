@@ -33,7 +33,7 @@ class ProfileScreen extends StatelessWidget {
         subtitle: Text(appState.isDarkMode ? 'الخلفية السوداء' : 'الخلفية البيضاء'),
         value: appState.isDarkMode,
         onChanged: appState.setDarkMode,
-        secondary: Icon(appState.isDarkMode ? Icons.dark_mode : Icons.light_mode, color: AppColors.gold),
+        secondary: Icon(appState.isDarkMode ? Icons.dark_mode : Icons.light_mode, color: PhoneKColors.gold),
       ),
       if (!merchant) _tile(context, Icons.list_alt, 'إعلاناتي', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MyListingsScreen()))),
       _tile(context, Icons.storefront, 'متجري', () {
@@ -61,11 +61,11 @@ class ProfileScreen extends StatelessWidget {
       if (appState.isAdmin) _tile(context, Icons.admin_panel_settings, 'لوحة الإدارة', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AdminDashboardScreen()))),
       _tile(context, Icons.system_update_outlined, 'التحقق من التحديثات', () => _checkForUpdates(context)),
       _tile(context, Icons.person_add_alt_1, 'ادعُ صديقاً', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const InviteFriendScreen()))),
-      SwitchListTile(title: const Text('توفير البيانات'), value: appState.dataSaverEnabled, onChanged: appState.setDataSaverEnabled, secondary: const Icon(Icons.data_saver_on, color: AppColors.gold)),
+      SwitchListTile(title: const Text('توفير البيانات'), value: appState.dataSaverEnabled, onChanged: appState.setDataSaverEnabled, secondary: const Icon(Icons.data_saver_on, color: PhoneKColors.gold)),
       _tile(context, Icons.notifications, 'إعدادات الإشعارات', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const NotificationSettingsScreen()))),
       _tile(context, Icons.description_outlined, 'الشروط والأحكام وسياسة الخصوصية', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const TermsPrivacyScreen()))),
       const Divider(height: PhoneKSpacing.xxl),
-      _tile(context, Icons.logout, 'تسجيل الخروج', () => appState.logout(), color: AppColors.textSecondary),
+      _tile(context, Icons.logout, 'تسجيل الخروج', () => appState.logout(), color: PhoneKColors.textSecondary),
       const SizedBox(height: 12),
       FutureBuilder<PackageInfo>(
         future: PackageInfo.fromPlatform(),
