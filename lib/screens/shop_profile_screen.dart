@@ -101,7 +101,7 @@ class _ShopProfileScreenState extends State<ShopProfileScreen> {
   }
 
   Widget _metric(String label, String value) => Column(children: [Text(value, style: PhoneKTypography.sectionTitle.copyWith(color: Theme.of(context).colorScheme.primary)), const SizedBox(height: 3), Text(label, style: PhoneKTypography.helper.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant))]);
-  Widget _info(IconData icon, String title, String value) => ListTile(contentPadding: EdgeInsets.zero, leading: Icon(icon, color: AppColors.gold), title: Text(title, style: PhoneKTypography.helper.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant)), subtitle: Text(value, style: PhoneKTypography.body.copyWith(fontWeight: FontWeight.w600)));
+  Widget _info(IconData icon, String title, String value) => ListTile(contentPadding: EdgeInsets.zero, leading: Icon(icon, color: PhoneKColors.gold), title: Text(title, style: PhoneKTypography.helper.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant)), subtitle: Text(value, style: PhoneKTypography.body.copyWith(fontWeight: FontWeight.w600)));
   String _hours(dynamic value) {
     if (value is Map) {
       final entries = value.entries.where((e) => '${e.value}'.trim().isNotEmpty).toList();
