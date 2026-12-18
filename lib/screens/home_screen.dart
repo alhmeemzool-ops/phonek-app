@@ -433,7 +433,7 @@ class _EmptyState extends StatelessWidget {
           SizedBox(height: 12),
           Text('لم نجد ما تبحث عنه', style: TextStyle(fontWeight: FontWeight.bold)),
           SizedBox(height: 4),
-          Text('جرب البحث باسم آخر', style: TextStyle(color: AppColors.textSecondary)),
+          Text('جرب البحث باسم آخر', style: PhoneKTypography.body.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant)),
         ],
       ),
     );
