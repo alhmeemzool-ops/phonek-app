@@ -33,7 +33,7 @@ class ProfileScreen extends StatelessWidget {
         subtitle: Text(appState.isDarkMode ? 'الخلفية السوداء' : 'الخلفية البيضاء'),
         value: appState.isDarkMode,
         onChanged: appState.setDarkMode,
-        secondary: Icon(appState.isDarkMode ? Icons.dark_mode : Icons.light_mode, color: PhoneKColors.gold),
+        secondary: Icon(appState.isDarkMode ? Icons.dark_mode : Icons.light_mode, color: Theme.of(context).colorScheme.primary),
       ),
       if (!merchant) _tile(context, Icons.list_alt, 'إعلاناتي', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MyListingsScreen()))),
       _tile(context, Icons.storefront, 'متجري', () {
