@@ -1,8 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:phonek_app/widgets/phonek_components.dart';
+import 'package:phonek_app/theme/design_tokens.dart';
 
 void main() {
+  test('listing grid uses the shared mobile and tablet breakpoint', () {
+    expect(PhoneKBreakpoints.listingColumns(390), 2);
+    expect(PhoneKBreakpoints.listingColumns(768), 3);
+    expect(PhoneKBreakpoints.listingColumns(600), 3);
+  });
+
   testWidgets('primary button performs its action', (tester) async {
     var taps = 0;
     await tester.pumpWidget(
