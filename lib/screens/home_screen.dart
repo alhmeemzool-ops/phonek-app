@@ -104,8 +104,8 @@ class _HomeScreenState extends State<HomeScreen> {
     final appState = context.watch<AppState>();
     final listings = _filteredListings(appState.listings);
     final screenWidth = MediaQuery.sizeOf(context).width;
-    final gridColumns = screenWidth >= 600 ? 3 : 2;
-    final gridAspectRatio = screenWidth >= 600 ? 0.78 : 0.62;
+    final gridColumns = PhoneKBreakpoints.listingColumns(screenWidth);
+    final gridAspectRatio = screenWidth >= PhoneKBreakpoints.tablet ? PhoneKGridMetrics.homeWideAspectRatio : PhoneKGridMetrics.homeMobileAspectRatio;
 
     return RefreshIndicator(
       color: Theme.of(context).colorScheme.primary,
