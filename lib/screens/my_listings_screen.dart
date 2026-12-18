@@ -8,6 +8,7 @@ import '../theme/design_tokens.dart';
 import '../widgets/phone_card.dart';
 import 'phone_details_screen.dart';
 import 'listing_settings_screen.dart';
+import '../widgets/phonek_components.dart';
 
 class MyListingsScreen extends StatelessWidget {
   const MyListingsScreen({super.key});
@@ -28,7 +29,7 @@ class MyListingsScreen extends StatelessWidget {
             : state.listingsError != null && state.listings.isEmpty
                 ? _error(context, state)
                 : listings.isEmpty
-                    ? _empty()
+                    ? _empty(context)
                     : GridView.builder(
                         physics: const AlwaysScrollableScrollPhysics(),
                         padding: const EdgeInsets.all(PhoneKSpacing.md),
@@ -46,9 +47,31 @@ class MyListingsScreen extends StatelessWidget {
     );
   }
 
-  Widget _error(BuildContext context, AppState state) => ListView(physics: const AlwaysScrollableScrollPhysics(), children: [const SizedBox(height: 140), const Icon(Icons.cloud_off, size: 48, color: AppColors.textSecondary), const SizedBox(height: PhoneKSpacing.md), const Center(child: Text('تعذر تحميل إعلاناتك')), TextButton.icon(onPressed: state.loadListings, icon: const Icon(Icons.refresh), label: const Text('إعادة المحاولة'))]);
+  Widget _error(BuildContext context, AppState state) => ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        children: [
+          const SizedBox(height: 120),
+          PhoneKEmptyState(
+            icon: Icons.cloud_off,
+            title: 'تعذر تحميل إعلاناتك',
+            message: 'تحقق من الاتصال وحاول مرة أخرى.',
+            actionLabel: 'إعادة المحاولة',
+            onAction: () => state.loadListings(),
+          ),
+        ],
+      );
 
-  Widget _empty() => ListView(physics: const AlwaysScrollableScrollPhysics(), children: const [SizedBox(height: 160), Icon(Icons.inventory_2_outlined, size: 52, color: AppColors.textSecondary), SizedBox(height: 12), Center(child: Text('لا توجد لديك إعلانات نشطة حالياً')), SizedBox(height: 6), Center(child: Text('يمكنك نشر إعلان جديد من زر إضافة إعلان.', style: TextStyle(color: AppColors.textSecondary)))]);
+  Widget _empty(BuildContext context) => ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        children: const [
+          SizedBox(height: 140),
+          PhoneKEmptyState(
+            icon: Icons.inventory_2_outlined,
+            title: 'لا توجد لديك إعلانات نشطة حالياً',
+            message: 'يمكنك نشر إعلان جديد من زر إضافة إعلان.',
+          ),
+        ],
+      );
 
   Future<void> _edit(BuildContext context, PhoneListing listing) async {
     final saved = await Navigator.push<bool>(
