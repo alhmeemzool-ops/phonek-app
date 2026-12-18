@@ -106,7 +106,6 @@ class AppTheme {
         bodyColor: primaryText,
         displayColor: primaryText,
         fontFamily: PhoneKTypography.fontFamily,
-        fontFamilyFallback: PhoneKTypography.fontFamilyFallback,
       ),
       appBarTheme: AppBarTheme(
         backgroundColor: cardColor,
