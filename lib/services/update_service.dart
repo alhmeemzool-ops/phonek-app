@@ -9,6 +9,8 @@ import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 import 'package:package_info_plus/package_info_plus.dart';
 
+import 'update_policy_service.dart';
+
 const String phoneKUpdateManifestUrl =
     'https://raw.githubusercontent.com/alhmeemzool-ops/phonek-app/main/update.json';
 const String _releaseAssetPrefix =
@@ -377,13 +379,13 @@ class PhoneKUpdateService {
     }
   }
 
-  static Future<http.Response> _fetchManifest() async {
+  static Future<http.Response> _fetchManifest(String manifestUrl) async {
     Object? lastError;
     for (var attempt = 1; attempt <= 2; attempt++) {
       try {
         final now = DateTime.now().millisecondsSinceEpoch;
         return await http.get(
-          Uri.parse(phoneKUpdateManifestUrl).replace(
+          Uri.parse(manifestUrl).replace(
             queryParameters: {'t': now.toString()},
           ),
           headers: const {'Cache-Control': 'no-cache'},
@@ -405,7 +407,12 @@ class PhoneKUpdateService {
     try {
       final packageInfo = await PackageInfo.fromPlatform();
       final currentBuildNumber = int.tryParse(packageInfo.buildNumber) ?? 0;
-      final response = await _fetchManifest();
+      final manifestUrl = await PhoneKUpdatePolicyService.manifestUrlForCurrentInstallation();
+      if (manifestUrl == null) {
+        debugPrint('PhoneK update check: no update feed assigned to this installation.');
+        return const PhoneKUpdateCheckResult.upToDate();
+      }
+      final response = await _fetchManifest(manifestUrl);
 
       if (response.statusCode != 200) {
         final reason = 'manifest HTTP ${response.statusCode}';
