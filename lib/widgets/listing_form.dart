@@ -228,7 +228,7 @@ class _ListingFormState extends State<ListingForm> {
             _label('صحة البطارية: $_batteryHealth%'),
             Slider(
               value: _batteryHealth.toDouble(), min: 50, max: 100, divisions: 50,
-              activeColor: PhoneKColors.gold, label: '$_batteryHealth%',
+              activeColor: Theme.of(context).colorScheme.primary, label: '$_batteryHealth%',
               onChanged: _saving ? null : (v) => setState(() => _batteryHealth = v.round()),
             ),
           ],
@@ -360,8 +360,8 @@ class _ListingFormState extends State<ListingForm> {
     onTap: _pickImages,
     child: Container(
       width: 90, height: 90,
-      decoration: BoxDecoration(color: PhoneKColors.surfaceMuted, borderRadius: BorderRadius.circular(PhoneKRadius.md), border: Border.all(color: Colors.white24)),
-      child: const Icon(Icons.add_a_photo, color: PhoneKColors.gold),
+      decoration: BoxDecoration(color: Theme.of(context).colorScheme.surfaceContainerHighest, borderRadius: BorderRadius.circular(PhoneKRadius.md), border: Border.all(color: Colors.white24)),
+      child: Icon(Icons.add_a_photo, color: Theme.of(context).colorScheme.primary),
     ),
   );
 
@@ -370,7 +370,7 @@ class _ListingFormState extends State<ListingForm> {
       ClipRRect(
         borderRadius: BorderRadius.circular(10),
         child: Image.network(url, width: 90, height: 90, fit: BoxFit.cover,
-          errorBuilder: (_, __, ___) => const ColoredBox(color: PhoneKColors.surfaceMuted, child: SizedBox(width: 90, height: 90, child: Icon(Icons.broken_image))),
+          errorBuilder: (_, __, ___) => ColoredBox(color: Theme.of(context).colorScheme.surfaceContainerHighest, child: const SizedBox(width: 90, height: 90, child: Icon(Icons.broken_image))),
         ),
       ),
       _removeButton(() => setState(() => _existingImages.removeAt(index))),
@@ -386,7 +386,7 @@ class _ListingFormState extends State<ListingForm> {
           Container(
             width: 90, height: 90, clipBehavior: Clip.antiAlias,
             decoration: BoxDecoration(borderRadius: BorderRadius.circular(10)),
-            child: snapshot.hasData ? Image.memory(snapshot.data!, fit: BoxFit.cover) : const ColoredBox(color: PhoneKColors.surfaceMuted, child: Center(child: CircularProgressIndicator(strokeWidth: 2))),
+            child: snapshot.hasData ? Image.memory(snapshot.data!, fit: BoxFit.cover) : ColoredBox(color: Theme.of(context).colorScheme.surfaceContainerHighest, child: const Center(child: CircularProgressIndicator(strokeWidth: 2))),
           ),
           _removeButton(() => setState(() => _newImages.removeAt(index))),
         ],
@@ -508,11 +508,11 @@ Future<String?> showSearchablePicker(BuildContext context, {
                   Expanded(
                     child: ListView(
                       children: filteredGroups.entries.expand((entry) sync* {
-                        yield Padding(padding: const EdgeInsets.fromLTRB(16, 12, 16, 6), child: Text(entry.key, style: const TextStyle(color: PhoneKColors.gold, fontWeight: FontWeight.bold)));
+                        yield Padding(padding: const EdgeInsets.fromLTRB(16, 12, 16, 6), child: Text(entry.key, style: TextStyle(color: Theme.of(context).colorScheme.primary, fontWeight: FontWeight.bold)));
                         for (final value in entry.value) {
                           yield ListTile(
                             title: Text(value),
-                            trailing: value == selectedValue ? const Icon(Icons.check, color: PhoneKColors.gold) : null,
+                            trailing: value == selectedValue ? Icon(Icons.check, color: Theme.of(context).colorScheme.primary) : null,
                             onTap: () => Navigator.pop(sheetContext, value),
                           );
                         }
