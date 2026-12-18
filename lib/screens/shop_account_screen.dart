@@ -130,7 +130,7 @@ class _ShopAccountScreenState extends State<ShopAccountScreen> {
         actions: [
           MerchantVisitorPreviewButton(
             onPressed: userId == null
-                ? () {}
+                ? null
                 : () => Navigator.push(
                       context,
                       MaterialPageRoute(builder: (_) => ShopProfileScreen(shopId: userId)),
