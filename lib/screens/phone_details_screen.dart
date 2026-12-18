@@ -94,18 +94,18 @@ class _PhoneDetailsScreenState extends State<PhoneDetailsScreen> {
                 _section(context, 'المواصفات'),
                 _specs(),
                 const SizedBox(height: 18),
-                _section('الملحقات'),
+                _section(context, 'الملحقات'),
                 Wrap(spacing: 7, runSpacing: 7, children: [
                   _chip('الكرتونة', listing.hasBox), _chip('الشاحن', listing.hasCharger), _chip('الفاتورة', listing.hasInvoice), _chip('السماعة', listing.hasEarphones),
                 ]),
                 if (listing.damageNotes?.trim().isNotEmpty == true) ...[
-                  const SizedBox(height: 18), _section('ملاحظات الأعطال'), Text(listing.damageNotes!, style: const TextStyle(color: AppColors.danger, height: 1.5)),
+                  const SizedBox(height: 18), _section(context, 'ملاحظات الأعطال'), Text(listing.damageNotes!, style: const TextStyle(color: AppColors.danger, height: 1.5)),
                 ],
-                const SizedBox(height: 18), _section('الوصف'),
+                const SizedBox(height: 18), _section(context, 'الوصف'),
                 Text(listing.description.isEmpty ? 'لا يوجد وصف إضافي.' : listing.description, style: const TextStyle(height: 1.5)),
-                const SizedBox(height: 18), _section(listing.seller.isShop ? 'المتجر' : 'البائع'), _seller(context),
+                const SizedBox(height: 18), _section(context, listing.seller.isShop ? 'المتجر' : 'البائع'), _seller(context),
                 if (similar.isNotEmpty) ...[
-                  const SizedBox(height: 22), _section('هواتف مشابهة'),
+                  const SizedBox(height: 22), _section(context, 'هواتف مشابهة'),
                   SizedBox(height: 220, child: ListView.separated(
                     scrollDirection: Axis.horizontal, itemCount: similar.length, separatorBuilder: (_, __) => const SizedBox(width: 10),
                     itemBuilder: (_, i) { final phone = similar[i]; return SizedBox(width: 150, child: PhoneCard(listing: phone, onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => PhoneDetailsScreen(listing: phone))))); },
