@@ -314,7 +314,7 @@ class _ListingFormState extends State<ListingForm> {
             hintText: _brand == null ? 'اختر الماركة أولاً' : 'ابحث واختر اسم الهاتف',
             errorText: field.errorText, suffixIcon: const Icon(Icons.search),
           ),
-          child: Text(_phoneModel ?? 'اختر اسم الهاتف', style: TextStyle(color: _phoneModel == null ? AppColors.textSecondary : null)),
+          child: Text(_phoneModel ?? 'اختر اسم الهاتف', style: TextStyle(color: _phoneModel == null ? PhoneKColors.textSecondary : null)),
         ),
       ),
     );
@@ -370,7 +370,7 @@ class _ListingFormState extends State<ListingForm> {
       ClipRRect(
         borderRadius: BorderRadius.circular(10),
         child: Image.network(url, width: 90, height: 90, fit: BoxFit.cover,
-          errorBuilder: (_, __, ___) => const ColoredBox(color: AppColors.surfaceLight, child: SizedBox(width: 90, height: 90, child: Icon(Icons.broken_image))),
+          errorBuilder: (_, __, ___) => const ColoredBox(color: PhoneKColors.surfaceMuted, child: SizedBox(width: 90, height: 90, child: Icon(Icons.broken_image))),
         ),
       ),
       _removeButton(() => setState(() => _existingImages.removeAt(index))),
@@ -479,7 +479,7 @@ Future<String?> showSearchablePicker(BuildContext context, {
   required String title, required Map<String, List<String>> groups, String? selectedValue,
 }) {
   return showModalBottomSheet<String>(
-    context: context, isScrollControlled: true, backgroundColor: AppColors.surface,
+    context: context, isScrollControlled: true, backgroundColor: Theme.of(context).colorScheme.surface,
     shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(18))),
     builder: (sheetContext) {
       String query = '';
@@ -508,11 +508,11 @@ Future<String?> showSearchablePicker(BuildContext context, {
                   Expanded(
                     child: ListView(
                       children: filteredGroups.entries.expand((entry) sync* {
-                        yield Padding(padding: const EdgeInsets.fromLTRB(16, 12, 16, 6), child: Text(entry.key, style: const TextStyle(color: AppColors.gold, fontWeight: FontWeight.bold)));
+                        yield Padding(padding: const EdgeInsets.fromLTRB(16, 12, 16, 6), child: Text(entry.key, style: const TextStyle(color: PhoneKColors.gold, fontWeight: FontWeight.bold)));
                         for (final value in entry.value) {
                           yield ListTile(
                             title: Text(value),
-                            trailing: value == selectedValue ? const Icon(Icons.check, color: AppColors.gold) : null,
+                            trailing: value == selectedValue ? const Icon(Icons.check, color: PhoneKColors.gold) : null,
                             onTap: () => Navigator.pop(sheetContext, value),
                           );
                         }
