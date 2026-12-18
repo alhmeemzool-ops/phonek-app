@@ -1,3 +1,9 @@
-# PhoneK instructions
+# PhoneK — Claude Code
 
-Before changing this repository, read `AGENTS.md` and follow it. In particular, perform only the fast, task-scoped preflight before ordinary edits; do not repeat a full-repository audit for every task. Expand checks for security-, data-, authorization-, release-, or production-impacting changes. Preserve user changes, avoid destructive commands, run the narrowest relevant tests, and report actual results only.
+قبل أي تعديل، اقرأ `AGENTS.md` والتزم بتعليماته.
+
+ابدأ بفحص تمهيدي سريع ومحدد بالمهمة: الفرع وحالة Git وآخر commit، الملفات المستهدفة، اعتمادياتها المباشرة، والاختبار الأقرب. لا تُجرِ تدقيقاً كاملاً للمستودع قبل المهام العادية ولا تكرر فحوصاً لم تتغير أسبابها.
+
+وسّع الفحص للتغييرات الأمنية أو الحساسة أو المؤثرة على قاعدة البيانات والصلاحيات والإدارة والبيانات الخاصة والمدفوعات والإصدارات والنشر. حافظ على تغييرات المستخدم، وتجنب الأوامر المدمرة، ولا تعدّل الإنتاج أو تنشر دون موافقة صريحة.
+
+نفّذ أصغر تغيير كامل، واختبر النطاق المتأثر، وراجع diff. سلّم تقريراً صادقاً بالملفات والتغييرات والاختبارات ونتائجها وما بقي والخطوة التالية.
