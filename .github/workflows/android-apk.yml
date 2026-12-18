@@ -159,25 +159,8 @@ jobs:
           echo "version_code=$VERSION_CODE" >> "$GITHUB_OUTPUT"
           echo "Quick APK version: $VERSION_NAME+$VERSION_CODE"
 
-      # Persist Flutter/Android intermediate outputs between Quick builds.
-      # Gradle still validates task inputs, so changed source files are rebuilt.
-      - name: Restore Flutter Android build intermediates
-        uses: actions/cache@v4
-        with:
-          path: |
-            build/app/intermediates
-            build/app/kotlin
-            build/app/generated
-            build/app/tmp
-            build/flutter_assets
-            build/dart_build
-          key: phonek-flutter-intermediates-${{ runner.os }}-flutter-3.47.2-${{ hashFiles('pubspec.lock', 'android/gradle/wrapper/gradle-wrapper.properties', 'android/settings.gradle.kts', 'android/build.gradle*', 'android/app/build.gradle*') }}-${{ github.sha }}
-          restore-keys: |
-            phonek-flutter-intermediates-${{ runner.os }}-flutter-3.47.2-${{ hashFiles('pubspec.lock', 'android/gradle/wrapper/gradle-wrapper.properties', 'android/settings.gradle.kts', 'android/build.gradle*', 'android/app/build.gradle*') }}-
-            phonek-flutter-intermediates-${{ runner.os }}-flutter-3.47.2-
-
       - name: Build release APK
-        run: flutter build apk --release --target-platform android-arm,android-arm64 --no-pub --build-name=${{ steps.version.outputs.version_name }} --build-number=${{ steps.version.outputs.version_code }} --dart-define=PHONEK_BUILD_NUMBER=${{ steps.version.outputs.version_code }} --build-cache
+        run: flutter build apk --release --target-platform android-arm,android-arm64 --no-pub --build-name=${{ steps.version.outputs.version_name }} --build-number=${{ steps.version.outputs.version_code }} --dart-define=PHONEK_BUILD_NUMBER=${{ steps.version.outputs.version_code }}
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
