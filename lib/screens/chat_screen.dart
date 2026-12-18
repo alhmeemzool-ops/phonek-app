@@ -384,7 +384,7 @@ class _ChatScreenState extends State<ChatScreen> {
               padding: const EdgeInsets.symmetric(horizontal: PhoneKSpacing.sm, vertical: PhoneKSpacing.sm),
               child: Row(children: [
                 IconButton(
-                  icon: const Icon(Icons.location_on_outlined, color: Theme.of(context).colorScheme.primary),
+                  icon: Icon(Icons.location_on_outlined, color: Theme.of(context).colorScheme.primary),
                   onPressed: _threadId == null ? null : _sendLocation,
                 ),
                 IconButton(onPressed: _toggleRecording, icon: const Icon(Icons.mic, color: AppColors.gold)),
