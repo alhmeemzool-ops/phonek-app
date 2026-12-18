@@ -15,19 +15,19 @@ class ChatListScreen extends StatelessWidget {
     final threads = appState.chatThreads;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('المحادثات', style: TextStyle(fontWeight: FontWeight.w800)),
+        title: Text('المحادثات', style: PhoneKTypography.sectionTitle),
         actions: [IconButton(onPressed: appState.loadChatThreads, icon: const Icon(Icons.refresh), tooltip: 'تحديث')],
       ),
       body: threads.isEmpty
           ? RefreshIndicator(
               onRefresh: appState.loadChatThreads,
-              child: ListView(physics: const AlwaysScrollableScrollPhysics(), children: const [
+              child: ListView(physics: const AlwaysScrollableScrollPhysics(), children: [
                 SizedBox(height: 150),
                 Icon(Icons.forum_outlined, size: 64, color: Theme.of(context).colorScheme.primary),
                 SizedBox(height: 16),
                 Center(child: Text('لا توجد محادثات بعد', style: PhoneKTypography.sectionTitle)),
                 SizedBox(height: 6),
-                Center(child: Text('ابدأ محادثة من صفحة أي إعلان', style: TextStyle(color: AppColors.textSecondary))),
+                Center(child: Text('ابدأ محادثة من صفحة أي إعلان', style: PhoneKTypography.body.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant))),
               ]),
             )
           : RefreshIndicator(
@@ -50,7 +50,7 @@ class ChatListScreen extends StatelessWidget {
                         padding: const EdgeInsets.symmetric(horizontal: PhoneKSpacing.md, vertical: PhoneKSpacing.sm),
                         child: Row(children: [
                           Stack(children: [
-                            CircleAvatar(radius: 27, backgroundColor: AppColors.surfaceLight, child: Text(AppFormatters.firstChar(thread.otherUserName), style: PhoneKTypography.sectionTitle.copyWith(color: Theme.of(context).colorScheme.primary))),
+                            CircleAvatar(radius: 27, backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest, child: Text(AppFormatters.firstChar(thread.otherUserName), style: PhoneKTypography.sectionTitle.copyWith(color: Theme.of(context).colorScheme.primary))),
                             if (thread.otherUserOnline) Positioned(bottom: 1, right: 1, child: Container(width: 12, height: 12, decoration: BoxDecoration(color: PhoneKColors.success, shape: BoxShape.circle, border: Border.all(color: Theme.of(context).colorScheme.surface, width: 2)))),
                           ]),
                           const SizedBox(width: PhoneKSpacing.md),
