@@ -268,6 +268,7 @@ begin
    if a.status<>'RESERVED' or a.reserved_by<>d.buyer_id or a.reserved_until<now() then raise exception 'Reservation no longer valid'; end if;
    update public.auction_deposits set status='CONFIRMED',reviewed_by=auth.uid(),reviewed_at=now() where id=p_deposit_id;
    update public.auctions set status='SOLD',buyer_id=d.buyer_id,purchase_deadline=now()+interval '72 hours',updated_at=now() where id=a.id;
+   update public.listings set status='sold' where id=a.listing_id and seller_id=a.seller_id;
  else
    update public.auction_deposits set status='REFUNDED',reviewed_by=auth.uid(),reviewed_at=now() where id=p_deposit_id;
    update public.auctions set status='ENDED',reserved_by=null,reserved_until=null,updated_at=now() where id=a.id;
@@ -332,3 +333,35 @@ grant execute on function public.auction_admin_review(uuid,boolean,text),
 
 comment on table public.auctions is 'PhoneK descending auction records; price is computed from participant count.';
 comment on table public.auction_deposits is 'Manual deposit verification for launch; funds are not automatically transferred by this table.';
+
+-- Idempotent maintenance entry point for pg_cron or a trusted scheduled worker.
+create or replace function public.auction_maintenance()
+returns integer language plpgsql security definer set search_path=''
+as $$
+declare v record; v_count integer:=0;
+begin
+ for v in select id from public.auctions where status='ACTIVE' and ends_at<=clock_timestamp() order by ends_at limit 500 loop
+   perform public.auction_close_due(v.id); v_count:=v_count+1;
+ end loop;
+ for v in select id from public.auctions where status='RESERVED' and reserved_until<=clock_timestamp() order by reserved_until limit 500 loop
+   update public.auctions set status='ENDED',reserved_by=null,reserved_until=null,updated_at=now()
+   where id=v.id and status='RESERVED' and reserved_until<=clock_timestamp();
+   if found then
+     insert into public.auction_audit_logs(auction_id,action,reason)
+     values(v.id,'RESERVATION_EXPIRED','Reservation deadline elapsed without confirmed deposit');
+     v_count:=v_count+1;
+   end if;
+ end loop;
+ for v in select id from public.auctions where status='ENDED' and closed_at<=clock_timestamp()-interval '24 hours' order by closed_at limit 500 loop
+   update public.auctions set status='NO_SALE',updated_at=now()
+   where id=v.id and status='ENDED' and closed_at<=clock_timestamp()-interval '24 hours';
+   if found then
+     insert into public.auction_audit_logs(auction_id,action,reason)
+     values(v.id,'PURCHASE_WINDOW_EXPIRED','No confirmed deposit within 24 hours');
+     v_count:=v_count+1;
+   end if;
+ end loop;
+ return v_count;
+end $$;
+revoke all on function public.auction_maintenance() from public,anon,authenticated;
+grant execute on function public.auction_maintenance() to service_role;
