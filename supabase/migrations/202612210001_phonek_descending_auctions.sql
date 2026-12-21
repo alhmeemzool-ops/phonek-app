@@ -217,7 +217,7 @@ begin
  select * into v from public.auctions where id=p_auction_id for update;
  if not found or v.status not in ('ENDED','RESERVED') then raise exception 'Auction is not available'; end if;
  if v.seller_id=v_uid then raise exception 'Seller cannot buy own listing'; end if;
- if v.closed_at is null or clock_timestamp()>v.closed_at+interval '24 hours' then
+ if v.closed_at is null or clock_timestamp()>v.closed_at+interval '1 hour' then
    update public.auctions set status='NO_SALE',updated_at=now() where id=p_auction_id;
    raise exception 'Purchase window expired';
  end if;
@@ -228,7 +228,7 @@ begin
  select count(*) into v_attempts from public.auction_audit_logs
  where auction_id=p_auction_id and actor_id=v_uid and action='RESERVATION_GRANTED';
  if v_attempts>=2 then raise exception 'Reservation limit reached'; end if;
- v_until:=now()+interval '2 hours';
+ v_until:=now()+interval '1 hour';
  update public.auctions set status='RESERVED',reserved_by=v_uid,reserved_until=v_until,updated_at=now() where id=p_auction_id;
  insert into public.auction_audit_logs(auction_id,actor_id,action,after_data)
  values(p_auction_id,v_uid,'RESERVATION_GRANTED',jsonb_build_object('reserved_until',v_until));
@@ -244,6 +244,7 @@ begin
  if v_uid is null then raise exception 'Authentication required' using errcode='28000'; end if;
  if not coalesce(p_terms_accepted,false) or nullif(trim(p_terms_version),'') is null then raise exception 'Deposit terms must be accepted'; end if;
  if nullif(trim(p_receipt_path),'') is null or length(p_receipt_path)>500 then raise exception 'Receipt required'; end if;
+ if p_receipt_path !~ ('^' || v_uid::text || '/' || p_auction_id::text || '/[^/]+
  if nullif(trim(p_idempotency_key),'') is null then raise exception 'Idempotency key required'; end if;
  select * into v from public.auctions where id=p_auction_id for update;
  if not found or v.status<>'RESERVED' or v.reserved_by<>v_uid or v.reserved_until<=now() then raise exception 'Reservation expired'; end if;
@@ -270,7 +271,7 @@ begin
    update public.auctions set status='SOLD',buyer_id=d.buyer_id,purchase_deadline=now()+interval '72 hours',updated_at=now() where id=a.id;
    update public.listings set status='sold' where id=a.listing_id and seller_id=a.seller_id;
  else
-   update public.auction_deposits set status='REFUNDED',reviewed_by=auth.uid(),reviewed_at=now() where id=p_deposit_id;
+   update public.auction_deposits set status='FORFEITED',reviewed_by=auth.uid(),reviewed_at=now() where id=p_deposit_id;
    update public.auctions set status='ENDED',reserved_by=null,reserved_until=null,updated_at=now() where id=a.id;
  end if;
  insert into public.auction_audit_logs(auction_id,actor_id,action,reason,before_data,after_data)
@@ -352,12 +353,134 @@ begin
      v_count:=v_count+1;
    end if;
  end loop;
- for v in select id from public.auctions where status='ENDED' and closed_at<=clock_timestamp()-interval '24 hours' order by closed_at limit 500 loop
+ for v in select id from public.auctions where status='ENDED' and closed_at<=clock_timestamp()-interval '1 hour' order by closed_at limit 500 loop
    update public.auctions set status='NO_SALE',updated_at=now()
    where id=v.id and status='ENDED' and closed_at<=clock_timestamp()-interval '24 hours';
    if found then
      insert into public.auction_audit_logs(auction_id,action,reason)
-     values(v.id,'PURCHASE_WINDOW_EXPIRED','No confirmed deposit within 24 hours');
+     values(v.id,'PURCHASE_WINDOW_EXPIRED','No confirmed deposit within 1 hour');
+     v_count:=v_count+1;
+   end if;
+ end loop;
+ return v_count;
+end $$;
+revoke all on function public.auction_maintenance() from public,anon,authenticated;
+grant execute on function public.auction_maintenance() to service_role;
+) then raise exception 'Invalid receipt path'; end if;
+ if nullif(trim(p_idempotency_key),'') is null then raise exception 'Idempotency key required'; end if;
+ select * into v from public.auctions where id=p_auction_id for update;
+ if not found or v.status<>'RESERVED' or v.reserved_by<>v_uid or v.reserved_until<=now() then raise exception 'Reservation expired'; end if;
+ v_amount:=ceil(v.final_price*0.05/100.0)::integer*100;
+ insert into public.auction_deposits(auction_id,buyer_id,amount,payment_method,receipt_path,idempotency_key,terms_version,terms_accepted_at)
+ values(p_auction_id,v_uid,v_amount,'manual_transfer',p_receipt_path,p_idempotency_key,p_terms_version,now())
+ on conflict(buyer_id,idempotency_key) do update set idempotency_key=excluded.idempotency_key
+ returning id into v_id;
+ return v_id;
+end $$;
+
+create or replace function public.auction_admin_confirm_deposit(p_deposit_id uuid,p_confirm boolean,p_reason text default null)
+returns void language plpgsql security definer set search_path=''
+as $$
+declare d public.auction_deposits%rowtype; a public.auctions%rowtype;
+begin
+ if not public.is_admin() then raise exception 'Admin only' using errcode='42501'; end if;
+ select * into d from public.auction_deposits where id=p_deposit_id for update;
+ if not found or d.status not in ('PENDING_VERIFICATION','PENDING') then raise exception 'Deposit not reviewable'; end if;
+ select * into a from public.auctions where id=d.auction_id for update;
+ if p_confirm then
+   if a.status<>'RESERVED' or a.reserved_by<>d.buyer_id or a.reserved_until<now() then raise exception 'Reservation no longer valid'; end if;
+   update public.auction_deposits set status='CONFIRMED',reviewed_by=auth.uid(),reviewed_at=now() where id=p_deposit_id;
+   update public.auctions set status='SOLD',buyer_id=d.buyer_id,purchase_deadline=now()+interval '72 hours',updated_at=now() where id=a.id;
+   update public.listings set status='sold' where id=a.listing_id and seller_id=a.seller_id;
+ else
+   update public.auction_deposits set status='FORFEITED',reviewed_by=auth.uid(),reviewed_at=now() where id=p_deposit_id;
+   update public.auctions set status='ENDED',reserved_by=null,reserved_until=null,updated_at=now() where id=a.id;
+ end if;
+ insert into public.auction_audit_logs(auction_id,actor_id,action,reason,before_data,after_data)
+ values(a.id,auth.uid(),case when p_confirm then 'DEPOSIT_CONFIRMED' else 'DEPOSIT_REJECTED' end,p_reason,to_jsonb(a),
+        jsonb_build_object('deposit_id',p_deposit_id,'confirmed',p_confirm));
+end $$;
+
+create or replace function public.auction_complete(p_auction_id uuid,p_received boolean,p_dispute_note text default null)
+returns void language plpgsql security definer set search_path=''
+as $$
+declare a public.auctions%rowtype;
+begin
+ select * into a from public.auctions where id=p_auction_id for update;
+ if not found or a.status<>'SOLD' or a.buyer_id<>auth.uid() then raise exception 'Buyer or sale state invalid' using errcode='42501'; end if;
+ if not p_received then
+   insert into public.auction_audit_logs(auction_id,actor_id,action,reason,before_data)
+   values(a.id,auth.uid(),'DELIVERY_DISPUTE',p_dispute_note,to_jsonb(a));
+   return;
+ end if;
+ update public.auctions set status='COMPLETED',updated_at=now() where id=a.id;
+ insert into public.auction_audit_logs(auction_id,actor_id,action,before_data,after_data)
+ values(a.id,auth.uid(),'BUYER_CONFIRMED_RECEIPT',to_jsonb(a),jsonb_build_object('status','COMPLETED'));
+end $$;
+
+-- Listing data cannot be altered/deleted while a live auction owns it.
+create or replace function public.guard_listing_during_auction()
+returns trigger language plpgsql security definer set search_path=''
+as $$
+begin
+ if exists(select 1 from public.auctions a where a.listing_id=old.id and a.status in ('PENDING','ACTIVE','ENDED','RESERVED','SOLD')) then
+   if tg_op='DELETE' then raise exception 'Listing is locked by an auction'; end if;
+   if new.seller_id is distinct from old.seller_id or new.title is distinct from old.title
+      or new.brand is distinct from old.brand or new.price is distinct from old.price
+      or new.image_urls is distinct from old.image_urls or new.description is distinct from old.description
+      or new.storage is distinct from old.storage or new.ram is distinct from old.ram
+      or new.city is distinct from old.city then
+     raise exception 'Listing data is locked by an auction';
+   end if;
+ end if;
+ if tg_op='DELETE' then return old; end if;
+ return new;
+end $$;
+drop trigger if exists guard_listing_during_auction on public.listings;
+create trigger guard_listing_during_auction before update or delete on public.listings
+for each row execute function public.guard_listing_during_auction();
+
+revoke all on function public.auction_create(uuid,integer,integer),
+ public.auction_admin_review(uuid,boolean,text),public.auction_participate(uuid),
+ public.auction_close_due(uuid),public.auction_reserve(uuid),
+ public.auction_submit_manual_deposit(uuid,text,text,text,boolean),
+ public.auction_admin_confirm_deposit(uuid,boolean,text),
+ public.auction_complete(uuid,boolean,text) from public,anon;
+grant execute on function public.auction_create(uuid,integer,integer),
+ public.auction_participate(uuid),public.auction_reserve(uuid),
+ public.auction_submit_manual_deposit(uuid,text,text,text,boolean),
+ public.auction_complete(uuid,boolean,text) to authenticated;
+grant execute on function public.auction_admin_review(uuid,boolean,text),
+ public.auction_admin_confirm_deposit(uuid,boolean,text),
+ public.auction_close_due(uuid) to authenticated,service_role;
+
+comment on table public.auctions is 'PhoneK descending auction records; price is computed from participant count.';
+comment on table public.auction_deposits is 'Manual deposit verification for launch; funds are not automatically transferred by this table.';
+
+-- Idempotent maintenance entry point for pg_cron or a trusted scheduled worker.
+create or replace function public.auction_maintenance()
+returns integer language plpgsql security definer set search_path=''
+as $$
+declare v record; v_count integer:=0;
+begin
+ for v in select id from public.auctions where status='ACTIVE' and ends_at<=clock_timestamp() order by ends_at limit 500 loop
+   perform public.auction_close_due(v.id); v_count:=v_count+1;
+ end loop;
+ for v in select id from public.auctions where status='RESERVED' and reserved_until<=clock_timestamp() order by reserved_until limit 500 loop
+   update public.auctions set status='ENDED',reserved_by=null,reserved_until=null,updated_at=now()
+   where id=v.id and status='RESERVED' and reserved_until<=clock_timestamp();
+   if found then
+     insert into public.auction_audit_logs(auction_id,action,reason)
+     values(v.id,'RESERVATION_EXPIRED','Reservation deadline elapsed without confirmed deposit');
+     v_count:=v_count+1;
+   end if;
+ end loop;
+ for v in select id from public.auctions where status='ENDED' and closed_at<=clock_timestamp()-interval '1 hour' order by closed_at limit 500 loop
+   update public.auctions set status='NO_SALE',updated_at=now()
+   where id=v.id and status='ENDED' and closed_at<=clock_timestamp()-interval '24 hours';
+   if found then
+     insert into public.auction_audit_logs(auction_id,action,reason)
+     values(v.id,'PURCHASE_WINDOW_EXPIRED','No confirmed deposit within 1 hour');
      v_count:=v_count+1;
    end if;
  end loop;
