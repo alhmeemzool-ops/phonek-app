@@ -54,7 +54,7 @@ class _AuctionScreenState extends State<AuctionScreen> {
     final picked=await ImagePicker().pickImage(source:ImageSource.gallery,imageQuality:85);
     if(picked==null)return;
     await run(() async {
-      await api.uploadDepositReceipt(auctionId:auctionId,userId:user.id,filePath:picked.path);
+      await api.uploadDepositReceipt(auctionId:auctionId,userId:user.id,file:picked);
       if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('تم رفع إثبات العربون وإرساله للمراجعة')));
     });
   }
