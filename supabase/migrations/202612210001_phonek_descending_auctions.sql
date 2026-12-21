@@ -211,7 +211,7 @@ end $$;
 create or replace function public.auction_reserve(p_auction_id uuid)
 returns timestamptz language plpgsql security definer set search_path=''
 as $$
-declare v public.auctions%rowtype; v_uid uuid:=auth.uid(); v_until timestamptz; v_attempts integer;
+declare v public.auctions%rowtype; v_uid uuid:=auth.uid(); v_until timestamptz;
 begin
  if v_uid is null then raise exception 'Authentication required' using errcode='28000'; end if;
  select * into v from public.auctions where id=p_auction_id for update;
@@ -232,9 +232,6 @@ begin
  ) then
    raise exception 'Previous deposit receipt is awaiting admin review';
  end if;
- select count(*) into v_attempts from public.auction_audit_logs
- where auction_id=p_auction_id and actor_id=v_uid and action='RESERVATION_GRANTED';
- if v_attempts>=2 then raise exception 'Reservation limit reached'; end if;
  v_until:=least(now()+interval '1 hour',v.closed_at+interval '1 hour');
  update public.auctions set status='RESERVED',reserved_by=v_uid,reserved_until=v_until,updated_at=now() where id=p_auction_id;
  insert into public.auction_audit_logs(auction_id,actor_id,action,after_data)
