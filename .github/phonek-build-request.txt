@@ -1,2 +1,2 @@
-request=2026-12-18-patch-105-with-safe-build-cache
-reason=Build direct incremental patch from installed 1.0.105 using existing Gradle dependency and task output caches
+request=2026-12-21-auction-v1.1
+reason=Build and publish the merged PhoneK descending auction release using the existing lightweight Quick Android APK workflow; retain private owner-only distribution mode.
