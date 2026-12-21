@@ -366,18 +366,6 @@ begin
 end $$;
 revoke all on function public.auction_maintenance() from public,anon,authenticated;
 grant execute on function public.auction_maintenance() to service_role;
-) then raise exception 'Invalid receipt path'; end if;
- if nullif(trim(p_idempotency_key),'') is null then raise exception 'Idempotency key required'; end if;
- select * into v from public.auctions where id=p_auction_id for update;
- if not found or v.status<>'RESERVED' or v.reserved_by<>v_uid or v.reserved_until<=now() then raise exception 'Reservation expired'; end if;
- v_amount:=ceil(v.final_price*0.05/100.0)::integer*100;
- insert into public.auction_deposits(auction_id,buyer_id,amount,payment_method,receipt_path,idempotency_key,terms_version,terms_accepted_at)
- values(p_auction_id,v_uid,v_amount,'manual_transfer',p_receipt_path,p_idempotency_key,p_terms_version,now())
- on conflict(buyer_id,idempotency_key) do update set idempotency_key=excluded.idempotency_key
- returning id into v_id;
- return v_id;
-end $$;
-
 create or replace function public.auction_admin_confirm_deposit(p_deposit_id uuid,p_confirm boolean,p_reason text default null)
 returns void language plpgsql security definer set search_path=''
 as $$
@@ -477,7 +465,7 @@ begin
  end loop;
  for v in select id from public.auctions where status='ENDED' and closed_at<=clock_timestamp()-interval '1 hour' order by closed_at limit 500 loop
    update public.auctions set status='NO_SALE',updated_at=now()
-   where id=v.id and status='ENDED' and closed_at<=clock_timestamp()-interval '24 hours';
+   where id=v.id and status='ENDED' and closed_at<=clock_timestamp()-interval '1 hour';
    if found then
      insert into public.auction_audit_logs(auction_id,action,reason)
      values(v.id,'PURCHASE_WINDOW_EXPIRED','No confirmed deposit within 1 hour');
