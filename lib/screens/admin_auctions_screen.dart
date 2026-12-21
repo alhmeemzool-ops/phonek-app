@@ -26,7 +26,16 @@ class _AdminAuctionsScreenState extends State<AdminAuctionsScreen>{
     final deposits=await Supabase.instance.client.from('auction_deposits').select().eq('auction_id',a['id']).inFilter('status',['PENDING','PENDING_VERIFICATION']).order('created_at');
     if(deposits.isEmpty){if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('لا يوجد عربون ينتظر المراجعة')));return;}
     final d=Map<String,dynamic>.from(deposits.first);
-    final ok=await showDialog<bool>(context:context,builder:(c)=>AlertDialog(title:Text(approve?'تأكيد العربون':'رفض العربون'),content:Text('قيمة العربون: '+d['amount'].toString()+' ج.س\nرفض إثبات العربون يؤدي إلى مصادرة العربون وفق الشروط المعتمدة.'),actions:[TextButton(onPressed:()=>Navigator.pop(c,false),child:const Text('إلغاء')),FilledButton(onPressed:()=>Navigator.pop(c,true),child:const Text('تأكيد القرار'))]));
+    final path=d['receipt_path']?.toString()??'';
+    final signed=path.isEmpty?'':await Supabase.instance.client.storage.from('auction-deposits').createSignedUrl(path,3600);
+    final ok=await showDialog<bool>(context:context,builder:(c)=>AlertDialog(
+      title:Text(approve?'تأكيد العربون':'رفض العربون'),
+      content:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
+        Text('قيمة العربون: '+d['amount'].toString()+' ج.س\nرفض إثبات العربون يؤدي إلى مصادرة العربون وفق الشروط المعتمدة.'),
+        if(signed.isNotEmpty) ...[const SizedBox(height:12),Image.network(signed,height:220,fit:BoxFit.contain,errorBuilder:(_,__,___)=>const Text('تعذر عرض الإيصال'))],
+      ])),
+      actions:[TextButton(onPressed:()=>Navigator.pop(c,false),child:const Text('إلغاء')),FilledButton(onPressed:()=>Navigator.pop(c,true),child:const Text('تأكيد القرار'))]
+    ));
     if(ok!=true)return;
     try{await Supabase.instance.client.rpc('auction_admin_confirm_deposit',params:{'p_deposit_id':d['id'],'p_confirm':approve,'p_reason':approve?null:'إثبات غير مقبول'});await load();}
     catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString())));}
