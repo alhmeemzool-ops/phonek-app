@@ -2,8 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import '../screens/wanted_screen.dart';
-import '../screens/accessories_screen.dart';
-import '../screens/repair_directory_screen.dart';
 import '../data/app_state.dart';
 import '../data/catalog_data.dart' as catalog;
 import '../models/phone_model.dart';
@@ -13,6 +11,7 @@ import '../widgets/phonek_components.dart';
 import '../widgets/phone_card.dart';
 import '../widgets/listing_form.dart';
 import 'phone_details_screen.dart';
+import 'auctions_marketplace_screen.dart';
 import 'add_phone_screen.dart';
 import 'favorites_screen.dart';
 import 'profile_screen.dart';
@@ -149,7 +148,7 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           ),
           if(appState.isOffline) SliverToBoxAdapter(child: Container(padding:const EdgeInsets.all(10),color:PhoneKColors.warning,child:const Text('أنت غير متصل',textAlign:TextAlign.center,style:TextStyle(color:Colors.black,fontWeight:FontWeight.bold)))),
-          SliverToBoxAdapter(child: _buildShortcuts(context)),
+          SliverToBoxAdapter(child: _buildAuctionBanner(context)),
           SliverToBoxAdapter(child: _buildBrandChips()),
           if (appState.isOffline && appState.recentOfflineListings.isNotEmpty)
             SliverToBoxAdapter(
@@ -258,11 +257,30 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Widget _buildShortcuts(BuildContext context) => SizedBox(height:92,child:ListView(scrollDirection:Axis.horizontal,padding:const EdgeInsets.symmetric(horizontal:12,vertical:8),children:[
-    _shortcut(context,'مطلوب',Icons.assignment_outlined,()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const WantedScreen()))),
-    _shortcut(context,'إكسسوارات',Icons.cases_outlined,()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const AccessoriesScreen()))),
-    _shortcut(context,'دليل الصيانة',Icons.build_outlined,()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const RepairDirectoryScreen()))),
-  ]));
+  Widget _buildAuctionBanner(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(12, 10, 12, 8),
+    child: Material(
+      color: Theme.of(context).colorScheme.primary,
+      borderRadius: BorderRadius.circular(16),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(16),
+        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AuctionsMarketplaceScreen())),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 17),
+          child: Row(children: [
+            const Icon(Icons.trending_down, color: Colors.white, size: 30),
+            const SizedBox(width: 13),
+            const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('المزادات التنازلية', style: TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w800)),
+              SizedBox(height: 3),
+              Text('شوف الهواتف المعروضة في المزاد وشارك في تخفيض السعر', style: TextStyle(color: Colors.white70, fontSize: 12)),
+            ])),
+            const Icon(Icons.arrow_forward_ios, color: Colors.white, size: 17),
+          ]),
+        ),
+      ),
+    ),
+  );
   Widget _shortcut(BuildContext context, String title, IconData icon, VoidCallback onTap) =>
       SizedBox(
         width: 125,
