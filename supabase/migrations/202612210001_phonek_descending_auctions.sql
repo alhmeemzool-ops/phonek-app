@@ -244,7 +244,7 @@ begin
  if v_uid is null then raise exception 'Authentication required' using errcode='28000'; end if;
  if not coalesce(p_terms_accepted,false) or nullif(trim(p_terms_version),'') is null then raise exception 'Deposit terms must be accepted'; end if;
  if nullif(trim(p_receipt_path),'') is null or length(p_receipt_path)>500 then raise exception 'Receipt required'; end if;
- if p_receipt_path !~ ('^' || v_uid::text || '/' || p_auction_id::text || '/[^/]+
+ if position(v_uid::text || '/' || p_auction_id::text || '/' in p_receipt_path) <> 1 then raise exception 'Invalid receipt path'; end if;
  if nullif(trim(p_idempotency_key),'') is null then raise exception 'Idempotency key required'; end if;
  select * into v from public.auctions where id=p_auction_id for update;
  if not found or v.status<>'RESERVED' or v.reserved_by<>v_uid or v.reserved_until<=now() then raise exception 'Reservation expired'; end if;
@@ -355,7 +355,7 @@ begin
  end loop;
  for v in select id from public.auctions where status='ENDED' and closed_at<=clock_timestamp()-interval '1 hour' order by closed_at limit 500 loop
    update public.auctions set status='NO_SALE',updated_at=now()
-   where id=v.id and status='ENDED' and closed_at<=clock_timestamp()-interval '24 hours';
+   where id=v.id and status='ENDED' and closed_at<=clock_timestamp()-interval '1 hour';
    if found then
      insert into public.auction_audit_logs(auction_id,action,reason)
      values(v.id,'PURCHASE_WINDOW_EXPIRED','No confirmed deposit within 1 hour');
