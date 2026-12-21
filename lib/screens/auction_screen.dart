@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
@@ -16,7 +17,19 @@ class _AuctionScreenState extends State<AuctionScreen> {
   Map<String,dynamic>? auction;
   bool loading=true,busy=false;
   String? error;
-  @override void initState(){super.initState();load();}
+  Timer? _refreshTimer;
+  @override void initState(){
+    super.initState();
+    load();
+    _refreshTimer=Timer.periodic(const Duration(seconds:12),(_) async {
+      if(!mounted||busy||loading)return;
+      try{
+        final latest=await api.forListing(widget.listing.id);
+        if(mounted)setState(()=>auction=latest);
+      }catch(_){}
+    });
+  }
+  @override void dispose(){_refreshTimer?.cancel();super.dispose();}
   Future<void> load() async {
     setState(()=>loading=true);
     try{final x=await api.forListing(widget.listing.id);if(mounted)setState(()=>auction=x);}
