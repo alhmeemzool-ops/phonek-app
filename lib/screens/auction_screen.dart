@@ -75,7 +75,7 @@ class _AuctionScreenState extends State<AuctionScreen> {
     )));
     if(ok!=true){price.dispose();return;}
     final amount=int.tryParse(price.text.trim())??0;
-    if(amount<=0){price.dispose();return;}
+    if(amount<=0){price.dispose();if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('أدخل سعراً صحيحاً أكبر من صفر')));return;}
     await run(() async {await api.create(widget.listing.id,amount,hours);if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('تم إرسال المزاد للمراجعة')));});
     price.dispose();
   }
