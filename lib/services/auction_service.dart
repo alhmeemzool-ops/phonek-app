@@ -17,7 +17,7 @@ class PhoneKAuctionService {
     final count=(a['participants_count'] as num?)?.toInt()??0;
     final size=(a['step_size'] as num?)?.toInt()??20;
     final step=(a['step_amount'] as num?)?.toInt()??5000;
-    return (start-(count~/size)*step).clamp(0,start);
+    return (start-(count~/size)*step).clamp(0,start).toInt();
   }
   Future<String> create(String listingId,int price,int hours) async =>
     (await db.rpc('auction_create',params:{'p_listing_id':listingId,'p_start_price':price,'p_duration_hours':hours})).toString();
