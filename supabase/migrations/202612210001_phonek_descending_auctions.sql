@@ -225,6 +225,13 @@ begin
    if v.reserved_by=v_uid then return v.reserved_until; end if;
    raise exception 'Temporarily reserved';
  end if;
+ if v.status='RESERVED' and exists(
+   select 1 from public.auction_deposits d
+   where d.auction_id=p_auction_id and d.buyer_id=v.reserved_by
+     and d.status in ('PENDING','PENDING_VERIFICATION')
+ ) then
+   raise exception 'Previous deposit receipt is awaiting admin review';
+ end if;
  select count(*) into v_attempts from public.auction_audit_logs
  where auction_id=p_auction_id and actor_id=v_uid and action='RESERVATION_GRANTED';
  if v_attempts>=2 then raise exception 'Reservation limit reached'; end if;
