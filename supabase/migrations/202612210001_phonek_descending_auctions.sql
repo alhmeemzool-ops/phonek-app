@@ -228,7 +228,7 @@ begin
  select count(*) into v_attempts from public.auction_audit_logs
  where auction_id=p_auction_id and actor_id=v_uid and action='RESERVATION_GRANTED';
  if v_attempts>=2 then raise exception 'Reservation limit reached'; end if;
- v_until:=now()+interval '1 hour';
+ v_until:=least(now()+interval '1 hour',v.closed_at+interval '1 hour');
  update public.auctions set status='RESERVED',reserved_by=v_uid,reserved_until=v_until,updated_at=now() where id=p_auction_id;
  insert into public.auction_audit_logs(auction_id,actor_id,action,after_data)
  values(p_auction_id,v_uid,'RESERVATION_GRANTED',jsonb_build_object('reserved_until',v_until));
