@@ -248,6 +248,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     final ram = listing['ram']?.toString() ?? '';
     final warranty = listing['warranty']?.toString() ?? '';
     final price = (listing['price'] as num?)?.toInt() ?? 0;
+    final publisher = listing['seller_name']?.toString() ?? 'مستخدم';
+    final publishedAt = _adminTime(listing['created_at']);
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -271,6 +273,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
             if (brand.isNotEmpty) _detailRow('العلامة', brand),
             _detailRow('السعر', '$price ج.س'),
             if (city.isNotEmpty) _detailRow('المدينة', city),
+            _detailRow('الناشر', publisher),
+            _detailRow('وقت النشر', publishedAt),
             if (condition.isNotEmpty) _detailRow('الحالة', condition),
             if (storage.isNotEmpty) _detailRow('التخزين', storage),
             if (ram.isNotEmpty) _detailRow('الرام', ram),
@@ -329,6 +333,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                 Text(title, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.bold)),
                 if (brand.isNotEmpty) Text(brand, style: const TextStyle(color: AppColors.textSecondary)),
                 Text('$price ج.س${city.isEmpty ? '' : ' • $city'}', style: const TextStyle(color: AppColors.gold)),
+                Text('الناشر: ${listing['seller_name'] ?? 'مستخدم'}', style: const TextStyle(fontSize: 12)),
+                Text('وقت النشر: ${_adminTime(listing['created_at'])}', style: const TextStyle(fontSize: 12, color: AppColors.textSecondary)),
               ])),
               const Icon(Icons.chevron_left, color: AppColors.gold),
             ]),
