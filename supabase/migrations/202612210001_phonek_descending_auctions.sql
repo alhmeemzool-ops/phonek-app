@@ -266,7 +266,7 @@ begin
  if not found or d.status not in ('PENDING_VERIFICATION','PENDING') then raise exception 'Deposit not reviewable'; end if;
  select * into a from public.auctions where id=d.auction_id for update;
  if p_confirm then
-   if a.status<>'RESERVED' or a.reserved_by<>d.buyer_id or a.reserved_until<now() then raise exception 'Reservation no longer valid'; end if;
+   if a.status<>'RESERVED' or a.reserved_by<>d.buyer_id or d.created_at>a.reserved_until then raise exception 'Reservation no longer valid'; end if;
    update public.auction_deposits set status='CONFIRMED',reviewed_by=auth.uid(),reviewed_at=now() where id=p_deposit_id;
    update public.auctions set status='SOLD',buyer_id=d.buyer_id,purchase_deadline=now()+interval '72 hours',updated_at=now() where id=a.id;
    update public.listings set status='sold' where id=a.listing_id and seller_id=a.seller_id;
@@ -362,9 +362,9 @@ begin
  for v in select id from public.auctions where status='ACTIVE' and ends_at<=clock_timestamp() order by ends_at limit 500 loop
    perform public.auction_close_due(v.id); v_count:=v_count+1;
  end loop;
- for v in select id from public.auctions where status='RESERVED' and reserved_until<=clock_timestamp() order by reserved_until limit 500 loop
+ for v in select a.id from public.auctions a where a.status='RESERVED' and a.reserved_until<=clock_timestamp() and not exists(select 1 from public.auction_deposits d where d.auction_id=a.id and d.buyer_id=a.reserved_by and d.status in ('PENDING','PENDING_VERIFICATION')) order by a.reserved_until limit 500 loop
    update public.auctions set status='ENDED',reserved_by=null,reserved_until=null,updated_at=now()
-   where id=v.id and status='RESERVED' and reserved_until<=clock_timestamp();
+   where id=v.id and status='RESERVED' and reserved_until<=clock_timestamp() and not exists(select 1 from public.auction_deposits d where d.auction_id=v.id and d.buyer_id=public.auctions.reserved_by and d.status in ('PENDING','PENDING_VERIFICATION'));
    if found then
      insert into public.auction_audit_logs(auction_id,action,reason)
      values(v.id,'RESERVATION_EXPIRED','Reservation deadline elapsed without confirmed deposit');
