@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 import '../data/app_state.dart';
 import '../models/phone_model.dart';
@@ -27,6 +28,22 @@ class _AuctionScreenState extends State<AuctionScreen> {
     try{await action();await load();}
     catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('تعذر التنفيذ: '+e.toString())));}
     finally{if(mounted)setState(()=>busy=false);}
+  }
+  Future<void> uploadReceipt(String auctionId) async {
+    final user=context.read<AppState>().currentUser;
+    if(user==null)return;
+    final accepted=await showDialog<bool>(context:context,builder:(d)=>AlertDialog(
+      title:const Text('شروط العربون'),
+      content:const Text('العربون 5% من السعر النهائي. العربون غير مسترد في جميع الحالات بعد إرساله، بما فيها التراجع عن الشراء أو عدم إكماله. تأكد من بيانات التحويل قبل رفع الإيصال.'),
+      actions:[TextButton(onPressed:()=>Navigator.pop(d,false),child:const Text('إلغاء')),FilledButton(onPressed:()=>Navigator.pop(d,true),child:const Text('أوافق وأتابع'))],
+    ));
+    if(accepted!=true)return;
+    final picked=await ImagePicker().pickImage(source:ImageSource.gallery,imageQuality:85);
+    if(picked==null)return;
+    await run(() async {
+      await api.uploadDepositReceipt(auctionId:auctionId,userId:user.id,filePath:picked.path);
+      if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('تم رفع إثبات العربون وإرساله للمراجعة')));
+    });
   }
   Future<void> create() async {
     final price=TextEditingController(text:widget.listing.displayedPrice.toString());
@@ -86,7 +103,10 @@ class _AuctionScreenState extends State<AuctionScreen> {
         if(status=='PENDING')const Card(child:ListTile(leading:Icon(Icons.hourglass_top),title:Text('المزاد قيد مراجعة الإدارة'))),
         if(active&&!owner)FilledButton.icon(onPressed:busy?null:()=>run(()=>api.participate(a['id'].toString())),icon:const Icon(Icons.bolt),label:const Text('شارك في تخفيض السعر')),
         if(ended&&!owner&&status!='SOLD'&&status!='COMPLETED')FilledButton.icon(onPressed:busy?null:()=>run(() async {final until=await api.reserve(a['id'].toString());if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('تم الحجز حتى '+until.toString())));}),icon:const Icon(Icons.lock_clock),label:const Text('احجز الشراء بالسعر النهائي')),
-        if(status=='RESERVED')const Text('تم حجز الشراء. أكمل إجراءات العربون خلال المهلة المحددة.'),
+        if(status=='RESERVED') ...[
+          const Text('تم حجز الشراء. ارفع إثبات تحويل العربون خلال ساعة واحدة. العربون غير مسترد.'),
+          if(a['reserved_by']==me?.id)FilledButton.icon(onPressed:busy?null:()=>uploadReceipt(a['id'].toString()),icon:const Icon(Icons.upload_file),label:const Text('رفع إثبات العربون 5%')),
+        ],
         if(status=='SOLD'||status=='COMPLETED')const Text('تم تأكيد البيع.'),
         const SizedBox(height:12),const Text('المشاركة مرة واحدة لكل حساب في المزاد الواحد. السعر لا يرتفع ولا توجد عروض شراء. أول مشترٍ يكمل الحجز والعربون بعد الإغلاق تكون له الأولوية.',style:TextStyle(height:1.5)),
         if(busy)const Center(child:CircularProgressIndicator())
