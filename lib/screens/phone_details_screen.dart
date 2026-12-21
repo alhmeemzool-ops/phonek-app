@@ -22,6 +22,7 @@ import 'chat_screen.dart';
 import 'listing_settings_screen.dart';
 import 'shop_profile_screen.dart';
 import 'compare_screen.dart';
+import 'auction_screen.dart';
 
 class PhoneDetailsScreen extends StatefulWidget {
   const PhoneDetailsScreen({super.key, required this.listing});
@@ -86,6 +87,13 @@ class _PhoneDetailsScreenState extends State<PhoneDetailsScreen> {
                 Text(listing.title, style: PhoneKTypography.pageTitle.copyWith(color: Theme.of(context).colorScheme.onSurface)),
                 const SizedBox(height: 7),
                 Row(children:[Expanded(child:Text(listing.priceOnCall ? 'اتصل للسعر' : AppFormatters.priceSDG(listing.displayedPrice), style: PhoneKTypography.price.copyWith(color: Theme.of(context).colorScheme.primary))),if(listing.hasActiveOffer)Chip(label:Text('عرض -'+listing.offerDiscountPercent.toString()+'%')),if(listing.acceptsSwap)const Chip(label:Text('يقبل التبديل')),if(listing.subscriptionActive)const Chip(label:Text('معرض مميز'))]),
+                const SizedBox(height: 10),
+                if (!listing.priceOnCall && listing.status == ListingStatus.active)
+                  SizedBox(width: double.infinity, child: OutlinedButton.icon(
+                    onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => AuctionScreen(listing: listing))),
+                    icon: const Icon(Icons.trending_down),
+                    label: const Text('المزاد التنازلي | بيع بسعر ينخفض'),
+                  )),
                 const SizedBox(height: 8),
                 if(!isOwner) Align(alignment:Alignment.centerRight,child:TextButton.icon(onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>CompareScreen(first:listing,candidates:context.read<AppState>().listings.where((x)=>x.id!=listing.id&&x.status==ListingStatus.active).toList()))),icon:const Icon(Icons.compare_arrows),label:const Text('قارن'))),
                 if(listing.acceptsSwap && !isOwner) Align(alignment:Alignment.centerRight,child:OutlinedButton.icon(onPressed:()=>_swap(context),icon:const Icon(Icons.swap_horiz),label:const Text('اعرض تبديل'))),
