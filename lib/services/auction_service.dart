@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 class PhoneKAuctionService {
@@ -22,4 +23,11 @@ class PhoneKAuctionService {
     (await db.rpc('auction_create',params:{'p_listing_id':listingId,'p_start_price':price,'p_duration_hours':hours})).toString();
   Future<void> participate(String id) async { await db.rpc('auction_participate',params:{'p_auction_id':id}); }
   Future<DateTime> reserve(String id) async => DateTime.parse((await db.rpc('auction_reserve',params:{'p_auction_id':id})).toString()).toLocal();
+  Future<void> uploadDepositReceipt({required String auctionId,required String userId,required String filePath}) async {
+    final file=File(filePath);
+    final ext=filePath.toLowerCase().endsWith('.png')?'png':filePath.toLowerCase().endsWith('.webp')?'webp':'jpg';
+    final path=userId+'/'+auctionId+'/'+DateTime.now().microsecondsSinceEpoch.toString()+'.'+ext;
+    await db.storage.from('auction-deposits').upload(path,file,fileOptions:FileOptions(contentType:ext=='png'?'image/png':ext=='webp'?'image/webp':'image/jpeg'));
+    await db.rpc('auction_submit_manual_deposit',params:{'p_auction_id':auctionId,'p_receipt_path':path,'p_idempotency_key':userId+'-'+auctionId+'-'+DateTime.now().microsecondsSinceEpoch.toString(),'p_terms_version':'phonek-auction-deposit-v1.1','p_terms_accepted':true});
+  }
 }
