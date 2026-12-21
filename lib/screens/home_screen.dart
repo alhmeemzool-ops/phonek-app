@@ -149,6 +149,7 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
           if(appState.isOffline) SliverToBoxAdapter(child: Container(padding:const EdgeInsets.all(10),color:PhoneKColors.warning,child:const Text('أنت غير متصل',textAlign:TextAlign.center,style:TextStyle(color:Colors.black,fontWeight:FontWeight.bold)))),
           SliverToBoxAdapter(child: _buildAuctionBanner(context)),
+          SliverToBoxAdapter(child: _buildWantedShortcut(context)),
           SliverToBoxAdapter(child: _buildBrandChips()),
           if (appState.isOffline && appState.recentOfflineListings.isNotEmpty)
             SliverToBoxAdapter(
@@ -256,6 +257,18 @@ class _HomeScreenState extends State<HomeScreen> {
       ),
     );
   }
+
+  Widget _buildWantedShortcut(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+    child: Align(
+      alignment: Alignment.centerRight,
+      child: OutlinedButton.icon(
+        onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const WantedScreen())),
+        icon: const Icon(Icons.assignment_outlined),
+        label: const Text('مطلوب'),
+      ),
+    ),
+  );
 
   Widget _buildAuctionBanner(BuildContext context) => Padding(
     padding: const EdgeInsets.fromLTRB(12, 10, 12, 8),
