@@ -384,3 +384,14 @@ begin
 end $$;
 revoke all on function public.auction_maintenance() from public,anon,authenticated;
 grant execute on function public.auction_maintenance() to service_role;
+
+-- Run maintenance every minute so auction close and deposit deadlines are enforced
+-- without a client being online. Re-running this migration replaces the named job.
+create extension if not exists pg_cron with schema pg_catalog;
+do $$
+declare v_job_id bigint;
+begin
+  select jobid into v_job_id from cron.job where jobname='phonek-auction-maintenance';
+  if v_job_id is not null then perform cron.unschedule(v_job_id); end if;
+  perform cron.schedule('phonek-auction-maintenance','* * * * *','select public.auction_maintenance();');
+end $$;
