@@ -335,6 +335,24 @@ grant execute on function public.auction_admin_review(uuid,boolean,text),
 comment on table public.auctions is 'PhoneK descending auction records; price is computed from participant count.';
 comment on table public.auction_deposits is 'Manual deposit verification for launch; funds are not automatically transferred by this table.';
 
+-- Private receipt bucket. A buyer can upload/read only their own auction receipt;
+-- admins can inspect receipts through the authenticated review screen.
+insert into storage.buckets(id,name,public,file_size_limit,allowed_mime_types)
+values('auction-deposits','auction-deposits',false,5242880,array['image/jpeg','image/png','image/webp','application/pdf'])
+on conflict(id) do update set public=false,file_size_limit=5242880,
+ allowed_mime_types=array['image/jpeg','image/png','image/webp','application/pdf'];
+drop policy if exists auction_receipt_owner_insert on storage.objects;
+create policy auction_receipt_owner_insert on storage.objects for insert to authenticated
+with check(bucket_id='auction-deposits' and (storage.foldername(name))[1]=auth.uid()::text);
+drop policy if exists auction_receipt_owner_read on storage.objects;
+create policy auction_receipt_owner_read on storage.objects for select to authenticated
+using(bucket_id='auction-deposits' and ((storage.foldername(name))[1]=auth.uid()::text or public.is_admin()));
+drop policy if exists auction_receipt_owner_update on storage.objects;
+create policy auction_receipt_owner_update on storage.objects for update to authenticated
+using(bucket_id='auction-deposits' and (storage.foldername(name))[1]=auth.uid()::text)
+with check(bucket_id='auction-deposits' and (storage.foldername(name))[1]=auth.uid()::text);
+
+
 -- Idempotent maintenance entry point for pg_cron or a trusted scheduled worker.
 create or replace function public.auction_maintenance()
 returns integer language plpgsql security definer set search_path=''
