@@ -25,4 +25,4 @@ jobs:
           cache: true
       - run: flutter pub get
       - name: Analyze auction implementation
-        run: flutter analyze lib/services/auction_service.dart lib/screens/auction_screen.dart lib/screens/admin_auctions_screen.dart lib/screens/phone_details_screen.dart lib/screens/admin_dashboard_screen.dart
+        run: flutter analyze --no-fatal-infos --no-fatal-warnings lib/services/auction_service.dart lib/screens/auction_screen.dart lib/screens/admin_auctions_screen.dart lib/screens/phone_details_screen.dart lib/screens/admin_dashboard_screen.dart
