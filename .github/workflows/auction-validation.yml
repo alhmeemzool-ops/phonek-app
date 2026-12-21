@@ -1,0 +1,28 @@
+name: Auction feature validation
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "lib/screens/auction_screen.dart"
+      - "lib/screens/admin_auctions_screen.dart"
+      - "lib/screens/phone_details_screen.dart"
+      - "lib/screens/admin_dashboard_screen.dart"
+      - "lib/services/auction_service.dart"
+      - "supabase/migrations/*auction*"
+      - ".github/workflows/auction-validation.yml"
+  push:
+    branches: ["feature/descending-auction-v1.1"]
+permissions:
+  contents: read
+jobs:
+  flutter-analyze:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.47.2"
+          cache: true
+      - run: flutter pub get
+      - name: Analyze auction implementation
+        run: flutter analyze --no-fatal-infos --no-fatal-warnings lib/services/auction_service.dart lib/screens/auction_screen.dart lib/screens/admin_auctions_screen.dart lib/screens/phone_details_screen.dart lib/screens/admin_dashboard_screen.dart

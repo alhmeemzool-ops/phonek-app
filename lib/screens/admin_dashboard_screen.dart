@@ -7,6 +7,7 @@ import 'admin_operations_monitor_screen.dart';
 import 'admin_shop_applications_screen.dart';
 import 'admin_stores_screen.dart';
 import 'admin_reports_screen.dart';
+import 'admin_auctions_screen.dart';
 
 class AdminDashboardScreen extends StatefulWidget {
   const AdminDashboardScreen({super.key});
@@ -377,6 +378,14 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                           Card(child: ListTile(leading: const Icon(Icons.inventory_2_outlined,color:AppColors.gold),title: const Text('إكسسوارات بانتظار المراجعة'),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const AdminFeatureManagementScreen(section:'accessories'))))),
                           Card(child: ListTile(leading: const Icon(Icons.build_outlined,color:AppColors.gold),title: const Text('محلات الصيانة'),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const AdminFeatureManagementScreen(section:'repairs'))))),
                           const SizedBox(height: 16),
+                          Card(child: ListTile(
+                            leading: const Icon(Icons.trending_down, color: AppColors.gold),
+                            title: const Text('إدارة المزادات التنازلية', style: TextStyle(fontWeight: FontWeight.bold)),
+                            subtitle: const Text('اعتماد المزادات ومراجعة إثباتات العربون.'),
+                            trailing: const Icon(Icons.chevron_left),
+                            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AdminAuctionsScreen())),
+                          )),
+                          const SizedBox(height: 10),
                           Card(child: ListTile(
                             leading: const Icon(Icons.monitor_heart_outlined, color: AppColors.gold),
                             title: const Text('المراقبة التشغيلية', style: TextStyle(fontWeight: FontWeight.bold)),
