@@ -16,6 +16,7 @@ import 'phone_details_screen.dart';
 import 'add_phone_screen.dart';
 import 'favorites_screen.dart';
 import 'profile_screen.dart';
+import 'shop_profile_screen.dart';
 import 'chat_list_screen.dart';
 
 enum SortOption { newest, priceLowHigh, priceHighLow }
@@ -53,7 +54,8 @@ class _HomeScreenState extends State<HomeScreen> {
     var list = source.where((p) {
       final matchesQuery = _searchQuery.isEmpty ||
           p.title.toLowerCase().contains(_searchQuery.toLowerCase()) ||
-          p.brand.toLowerCase().contains(_searchQuery.toLowerCase());
+          p.brand.toLowerCase().contains(_searchQuery.toLowerCase()) ||
+          p.seller.name.toLowerCase().contains(_searchQuery.toLowerCase());
       final matchesCity = _selectedCity == null || p.city == _selectedCity;
       final matchesBrand = _selectedBrand == null || p.brand == _selectedBrand;
       return matchesQuery && matchesCity && matchesBrand && (!_swapOnly || p.acceptsSwap) && p.status != ListingStatus.sold;
@@ -132,7 +134,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   controller: _searchController,
                   onChanged: (v) => setState(() => _searchQuery = v),
                   decoration: InputDecoration(
-                    hintText: 'ابحث عن هاتف، ماركة، أو سعة...',
+                    hintText: 'ابحث عن هاتف، ماركة، أو متجر...',
                     prefixIcon: Icon(Icons.search, color: Theme.of(context).colorScheme.primary),
                     suffixIcon: _searchQuery.isNotEmpty
                         ? IconButton(
@@ -151,6 +153,9 @@ class _HomeScreenState extends State<HomeScreen> {
           if(appState.isOffline) SliverToBoxAdapter(child: Container(padding:const EdgeInsets.all(10),color:PhoneKColors.warning,child:const Text('أنت غير متصل',textAlign:TextAlign.center,style:TextStyle(color:Colors.black,fontWeight:FontWeight.bold)))),
           SliverToBoxAdapter(child: _buildShortcuts(context)),
           SliverToBoxAdapter(child: _buildBrandChips()),
+          if (_searchQuery.trim().isNotEmpty)
+            SliverToBoxAdapter(child: _buildMatchingStores(context, appState.listings)),
+
           if (appState.isOffline && appState.recentOfflineListings.isNotEmpty)
             SliverToBoxAdapter(
               child: Column(
@@ -285,6 +290,40 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
       );
   
+  Widget _buildMatchingStores(BuildContext context, List<PhoneListing> source) {
+    final query = _searchQuery.trim().toLowerCase();
+    final seen = <String>{};
+    final matches = source.where((p) =>
+      p.status == ListingStatus.active &&
+      p.seller.isShop &&
+      p.seller.id.isNotEmpty &&
+      p.seller.name.toLowerCase().contains(query) &&
+      seen.add(p.seller.id)
+    ).toList();
+    if (matches.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const Text('المتاجر المطابقة', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+        const SizedBox(height: 8),
+        ...matches.map((listing) => Card(
+          child: ListTile(
+            leading: CircleAvatar(
+              backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
+              child: Icon(Icons.storefront, color: Theme.of(context).colorScheme.primary),
+            ),
+            title: Text(listing.seller.name, maxLines: 1, overflow: TextOverflow.ellipsis),
+            subtitle: Text('${listing.seller.city} • عرض صفحة المتجر'),
+            trailing: const Icon(Icons.chevron_left),
+            onTap: () => Navigator.push(context, MaterialPageRoute(
+              builder: (_) => ShopProfileScreen(shopId: listing.seller.id, initialSeller: listing.seller),
+            )),
+          ),
+        )),
+      ]),
+    );
+  }
+
   Widget _buildBrandChips() {
     return SizedBox(
       height: 44,

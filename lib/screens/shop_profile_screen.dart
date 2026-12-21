@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:share_plus/share_plus.dart';
 import '../data/app_state.dart';
 import '../models/phone_model.dart';
 import '../theme/app_theme.dart';
@@ -58,7 +59,19 @@ class _ShopProfileScreenState extends State<ShopProfileScreen> {
     final payments = (_profile['payment_methods'] as List?)?.whereType<String>().toList() ?? const <String>[];
 
     return Scaffold(
-      appBar: AppBar(title: Text(name)),
+      appBar: AppBar(
+        title: Text(name),
+        actions: [
+          IconButton(
+            tooltip: 'مشاركة رابط الصفحة',
+            icon: const Icon(Icons.share_outlined),
+            onPressed: () {
+              final kind = _profile['is_shop'] == true ? 'store' : 'profile';
+              Share.share('شوف صفحة $name على PhoneK\\nphonek://$kind/${widget.shopId}');
+            },
+          ),
+        ],
+      ),
       body: RefreshIndicator(
         onRefresh: _load,
         child: ListView(padding: const EdgeInsets.all(PhoneKSpacing.md), children: [

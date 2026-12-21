@@ -6,6 +6,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'data/app_state.dart';
 import 'screens/home_screen.dart';
 import 'screens/chat_screen.dart';
+import 'screens/shop_profile_screen.dart';
 import 'screens/splash_screen.dart';
 import 'services/update_service.dart';
 import 'widgets/phonek_update_dialog.dart';
@@ -70,6 +71,18 @@ class PhoneKApp extends StatelessWidget {
         title: 'PhoneK - فونك',
         debugShowCheckedModeBanner: false,
         navigatorKey: phoneKNavigatorKey,
+        onGenerateRoute: (settings) {
+          final uri = Uri.tryParse(settings.name ?? '');
+          if (uri != null && uri.scheme == 'phonek' &&
+              (uri.host == 'profile' || uri.host == 'store') &&
+              uri.pathSegments.isNotEmpty) {
+            return MaterialPageRoute(
+              settings: settings,
+              builder: (_) => ShopProfileScreen(shopId: uri.pathSegments.first),
+            );
+          }
+          return null;
+        },
         theme: AppTheme.light,
         darkTheme: AppTheme.dark,
         themeMode: appState.isDarkMode ? ThemeMode.dark : ThemeMode.light,
