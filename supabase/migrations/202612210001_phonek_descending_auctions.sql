@@ -246,7 +246,7 @@ as $$
 declare v public.auctions%rowtype; v_uid uuid:=auth.uid(); v_id uuid; v_amount integer;
 begin
  if v_uid is null then raise exception 'Authentication required' using errcode='28000'; end if;
- if not coalesce(p_terms_accepted,false) or nullif(trim(p_terms_version),'') is null then raise exception 'Deposit terms must be accepted'; end if;
+ if not coalesce(p_terms_accepted,false) or p_terms_version<>'phonek-auction-deposit-v1.1' then raise exception 'Deposit terms must be accepted'; end if;
  if nullif(trim(p_receipt_path),'') is null or length(p_receipt_path)>500 then raise exception 'Receipt required'; end if;
  if position(v_uid::text || '/' || p_auction_id::text || '/' in p_receipt_path) <> 1 then raise exception 'Invalid receipt path'; end if;
  if nullif(trim(p_idempotency_key),'') is null then raise exception 'Idempotency key required'; end if;
