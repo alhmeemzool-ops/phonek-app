@@ -66,6 +66,7 @@ class _ListingFormState extends State<ListingForm> {
   final _descController = TextEditingController();
   final _damageController = TextEditingController();
   final _imagePicker = ImagePicker();
+  final _priceFieldKey = GlobalKey();
 
   String? _brand;
   String? _phoneModel;
@@ -151,6 +152,8 @@ class _ListingFormState extends State<ListingForm> {
             decoration: const InputDecoration(hintText: 'اختر الماركة أولاً'),
             validator: (v) => v == null ? 'مطلوب' : null,
           ),
+          const SizedBox(height: 5),
+          const Text('لو الماركة ما ظاهرة في القائمة، اتأكد من كتابتها قبل ما تضيفها.', style: TextStyle(fontSize: 11, color: PhoneKColors.textSecondary)),
           const SizedBox(height: PhoneKSpacing.sm),
           Align(
             alignment: Alignment.centerRight,
@@ -163,6 +166,8 @@ class _ListingFormState extends State<ListingForm> {
           const SizedBox(height: 16),
           _label('اسم الهاتف'),
           _modelPicker(),
+          const SizedBox(height: 5),
+          const Text('لو اسم الهاتف ما ظاهر، اتأكد من كتابة الموديل بصورة صحيحة قبل إضافته.', style: TextStyle(fontSize: 11, color: PhoneKColors.textSecondary)),
           const SizedBox(height: 8),
           Align(
             alignment: Alignment.centerRight,
@@ -175,6 +180,7 @@ class _ListingFormState extends State<ListingForm> {
           const SizedBox(height: 16),
           _label('السعر (ج.س)'),
           TextFormField(
+            key: _priceFieldKey,
             controller: _priceController,
             keyboardType: TextInputType.number,
             enabled: !_priceOnCall && !_saving,
@@ -205,12 +211,13 @@ class _ListingFormState extends State<ListingForm> {
             ],
           ),
           const SizedBox(height: 8),
-          SwitchListTile(contentPadding: EdgeInsets.zero, value: _acceptsSwap, onChanged: _saving ? null : (v)=>setState(()=>_acceptsSwap=v), title: const Text('أقبل التبديل بهاتف آخر', style: TextStyle(fontSize: 13))),
+          CheckboxListTile(contentPadding: EdgeInsets.zero, value: _acceptsSwap, onChanged: _saving ? null : (v)=>setState(()=>_acceptsSwap=v ?? false), title: const Text('أقبل المقايضة بهاتف آخر', style: TextStyle(fontSize: 13))),
           _label('التخزين'),
           Wrap(
             spacing: PhoneKSpacing.sm,
             children: _storageOptions.map((s) => ChoiceChip(
-              label: Text(s), selected: _storage == s,
+              label: Text(s), selected: _storage == s, selectedColor: Theme.of(context).colorScheme.primary,
+              checkmarkColor: Theme.of(context).colorScheme.onPrimary,
               onSelected: _saving ? null : (_) => setState(() => _storage = s),
             )).toList(),
           ),
@@ -219,7 +226,8 @@ class _ListingFormState extends State<ListingForm> {
           Wrap(
             spacing: 8,
             children: _ramOptions.map((r) => ChoiceChip(
-              label: Text(r), selected: _ram == r,
+              label: Text(r), selected: _ram == r, selectedColor: Theme.of(context).colorScheme.primary,
+              checkmarkColor: Theme.of(context).colorScheme.onPrimary,
               onSelected: _saving ? null : (_) => setState(() => _ram = r),
             )).toList(),
           ),
@@ -253,10 +261,10 @@ class _ListingFormState extends State<ListingForm> {
           Wrap(
             spacing: 8,
             children: [
-              FilterChip(label: const Text('الكرتونة'), selected: _hasBox, onSelected: _saving ? null : (v) => setState(() => _hasBox = v)),
-              FilterChip(label: const Text('الشاحن الأصلي'), selected: _hasCharger, onSelected: _saving ? null : (v) => setState(() => _hasCharger = v)),
-              FilterChip(label: const Text('الفاتورة'), selected: _hasInvoice, onSelected: _saving ? null : (v) => setState(() => _hasInvoice = v)),
-              FilterChip(label: const Text('السماعة'), selected: _hasEarphones, onSelected: _saving ? null : (v) => setState(() => _hasEarphones = v)),
+              FilterChip(label: const Text('الكرتونة'), selected: _hasBox, selectedColor: Theme.of(context).colorScheme.primary, checkmarkColor: Theme.of(context).colorScheme.onPrimary, onSelected: _saving ? null : (v) => setState(() => _hasBox = v)),
+              FilterChip(label: const Text('الشاحن الأصلي'), selected: _hasCharger, selectedColor: Theme.of(context).colorScheme.primary, checkmarkColor: Theme.of(context).colorScheme.onPrimary, onSelected: _saving ? null : (v) => setState(() => _hasCharger = v)),
+              FilterChip(label: const Text('الفاتورة'), selected: _hasInvoice, selectedColor: Theme.of(context).colorScheme.primary, checkmarkColor: Theme.of(context).colorScheme.onPrimary, onSelected: _saving ? null : (v) => setState(() => _hasInvoice = v)),
+              FilterChip(label: const Text('السماعة'), selected: _hasEarphones, selectedColor: Theme.of(context).colorScheme.primary, checkmarkColor: Theme.of(context).colorScheme.onPrimary, onSelected: _saving ? null : (v) => setState(() => _hasEarphones = v)),
             ],
           ),
           _label('الضمان'),
@@ -269,6 +277,8 @@ class _ListingFormState extends State<ListingForm> {
                 WarrantyType.agentWarranty => 'ضمان وكيل رسمي',
               }),
               selected: _warranty == warranty,
+              selectedColor: Theme.of(context).colorScheme.primary,
+              checkmarkColor: Theme.of(context).colorScheme.onPrimary,
               onSelected: _saving ? null : (_) => setState(() => _warranty = warranty),
             )).toList(),
           ),
@@ -461,7 +471,13 @@ class _ListingFormState extends State<ListingForm> {
   }
 
   Future<void> _submit() async {
-    if (!_formKey.currentState!.validate()) return;
+    if (!_formKey.currentState!.validate()) {
+      final priceContext = _priceFieldKey.currentContext;
+      if (priceContext != null) {
+        await Scrollable.ensureVisible(priceContext, alignment: 0.5, duration: const Duration(milliseconds: 350), curve: Curves.easeInOut);
+      }
+      return;
+    }
     if (_phoneModel == null || _city == null || _brand == null) return;
     final price = _priceOnCall ? 0 : int.parse(_priceController.text.trim());
     setState(() => _saving = true);
@@ -511,7 +527,9 @@ Future<String?> showSearchablePicker(BuildContext context, {
                     child: TextField(
                       autofocus: true,
                       onChanged: (value) => setState(() => query = value),
-                      decoration: const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'اكتب للبحث...'),
+                      textInputAction: TextInputAction.done,
+                      onSubmitted: (value) { final typed = value.trim(); if (typed.isNotEmpty) Navigator.pop(sheetContext, typed); },
+                      decoration: const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'اكتب اسم الهاتف ثم اضغط تم للاختيار'),
                     ),
                   ),
                   const SizedBox(height: 8),
