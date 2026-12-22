@@ -2,7 +2,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 /// A lightweight, locally-rendered tear effect. No image, video, network,
-/// or platform dependency; all motion is painted on the GPU canvas.
+/// or platform dependency; all motion is painted on the canvas.
 class AuctionMoneyTearEffect extends StatefulWidget {
   const AuctionMoneyTearEffect({super.key, required this.onFinished});
   final VoidCallback onFinished;
@@ -44,31 +44,51 @@ class _AuctionMoneyTearEffectState extends State<AuctionMoneyTearEffect>
       );
 }
 
+class _TearParticle {
+  const _TearParticle(this.angle, this.distanceFactor, this.radius);
+  final double angle;
+  final double distanceFactor;
+  final double radius;
+}
+
 class _MoneyTearPainter extends CustomPainter {
   _MoneyTearPainter(this.progress);
   final double progress;
+
+  // Fixed particles avoid constructing a Random and regenerating values on
+  // every animation frame, while keeping the effect deterministic.
+  static final List<_TearParticle> _particles = List.generate(26, (index) {
+    final random = math.Random(41 + index);
+    return _TearParticle(
+      random.nextDouble() * math.pi * 2,
+      random.nextDouble(),
+      1.5 + random.nextDouble() * 3.0,
+    );
+  }, growable: false);
 
   @override
   void paint(Canvas canvas, Size size) {
     if (size.isEmpty || progress >= 1) return;
     final center = Offset(size.width * .5, size.height * .48);
-    final fade = (1 - Curves.easeIn.transform(progress)).clamp(0.0, 1.0);
+    final fade = (1 - Curves.easeIn.transform(progress)).clamp(0.0, 1.0).toDouble();
     final spread = Curves.easeOutCubic.transform(progress);
     final scale = 0.72 + 0.28 * math.sin(math.pi * progress).abs();
-    final w = math.min(size.width * .58, 250.0) * scale;
+    final w = math.min(size.width * .58, 250.0).toDouble() * scale;
     final h = w * .49;
     final rect = Rect.fromCenter(center: center, width: w, height: h);
 
-    canvas.drawRect(Offset.zero & size, Paint()..color = Colors.black.withOpacity(.13 * fade));
-    canvas.save();
-    canvas.translate(center.dx, center.dy);
-    canvas.scale(scale);
-    canvas.translate(-center.dx, -center.dy);
+    canvas.drawRect(
+      Offset.zero & size,
+      Paint()..color = Colors.black.withOpacity(.13 * fade),
+    );
 
     final glow = Paint()
       ..color = const Color(0xFFB8F5C5).withOpacity(.42 * fade)
       ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 22);
-    canvas.drawRRect(RRect.fromRectAndRadius(rect.inflate(7), const Radius.circular(9)), glow);
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(rect.inflate(7), const Radius.circular(9)),
+      glow,
+    );
 
     final leftShift = Offset(-w * .31 * spread, -h * .13 * spread);
     final rightShift = Offset(w * .31 * spread, h * .13 * spread);
@@ -90,20 +110,32 @@ class _MoneyTearPainter extends CustomPainter {
         ..strokeCap = StrokeCap.round,
     );
 
-    final rnd = math.Random(41);
-    for (var i = 0; i < 26; i++) {
-      final angle = rnd.nextDouble() * math.pi * 2;
-      final distance = (18 + rnd.nextDouble() * w * .42) * spread;
-      final p = center + Offset(math.cos(angle) * distance, math.sin(angle) * distance);
-      final particleSize = (1.5 + rnd.nextDouble() * 3.0) * (1 - progress * .35);
-      final particlePaint = Paint()
-        ..color = (i.isEven ? const Color(0xFFFFE7A3) : const Color(0xFFB6F4C4)).withOpacity(fade);
-      canvas.drawCircle(p, particleSize, particlePaint);
+    for (var i = 0; i < _particles.length; i++) {
+      final particle = _particles[i];
+      final distance = (18 + particle.distanceFactor * w * .42) * spread;
+      final point = center +
+          Offset(
+            math.cos(particle.angle) * distance,
+            math.sin(particle.angle) * distance,
+          );
+      final radius = particle.radius * (1 - progress * .35);
+      final paint = Paint()
+        ..color = (i.isEven
+                ? const Color(0xFFFFE7A3)
+                : const Color(0xFFB6F4C4))
+            .withOpacity(fade);
+      canvas.drawCircle(point, radius, paint);
     }
-    canvas.restore();
   }
 
-  void _drawHalf(Canvas canvas, Rect base, bool left, Offset shift, double rotation, double opacity) {
+  void _drawHalf(
+    Canvas canvas,
+    Rect base,
+    bool left,
+    Offset shift,
+    double rotation,
+    double opacity,
+  ) {
     final half = Path();
     final mid = base.center.dx;
     if (left) {
@@ -124,6 +156,7 @@ class _MoneyTearPainter extends CustomPainter {
       half.lineTo(mid - 5, base.top + base.height * .23);
     }
     half.close();
+
     canvas.save();
     final pivot = base.center;
     canvas.translate(pivot.dx + shift.dx, pivot.dy + shift.dy);
@@ -132,6 +165,7 @@ class _MoneyTearPainter extends CustomPainter {
     canvas.drawShadow(half, Colors.black.withOpacity(.30 * opacity), 8, true);
     canvas.save();
     canvas.clipPath(half);
+
     final fill = Paint()
       ..shader = const LinearGradient(
         begin: Alignment.topLeft,
@@ -139,6 +173,7 @@ class _MoneyTearPainter extends CustomPainter {
         colors: [Color(0xFF0B704B), Color(0xFF15965F), Color(0xFF075438)],
       ).createShader(base);
     canvas.drawRect(base, fill);
+
     final border = Paint()
       ..color = const Color(0xFFFFE5A0).withOpacity(.86 * opacity)
       ..style = PaintingStyle.stroke
@@ -147,6 +182,7 @@ class _MoneyTearPainter extends CustomPainter {
       RRect.fromRectAndRadius(base.deflate(7), const Radius.circular(5)),
       border,
     );
+
     final inner = Paint()
       ..color = const Color(0xFFC8E9B8).withOpacity(.34 * opacity)
       ..style = PaintingStyle.stroke
@@ -157,6 +193,7 @@ class _MoneyTearPainter extends CustomPainter {
     }
     canvas.drawCircle(base.center, base.height * .25, border);
     canvas.drawCircle(base.center, base.height * .18, inner);
+
     final textPainter = TextPainter(
       text: TextSpan(
         text: left ? 'PHONEK' : 'SDG',
@@ -171,7 +208,10 @@ class _MoneyTearPainter extends CustomPainter {
     )..layout();
     textPainter.paint(
       canvas,
-      Offset(base.center.dx - textPainter.width / 2, base.center.dy - textPainter.height / 2),
+      Offset(
+        base.center.dx - textPainter.width / 2,
+        base.center.dy - textPainter.height / 2,
+      ),
     );
     canvas.restore();
     canvas.restore();
