@@ -22,7 +22,13 @@ void main() {
       ),
     );
 
-    expect(find.byType(CustomPaint), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(AuctionMoneyTearEffect),
+        matching: find.byType(CustomPaint),
+      ),
+      findsOneWidget,
+    );
     expect(finishedCount, 0);
     expect(tester.takeException(), isNull);
 
