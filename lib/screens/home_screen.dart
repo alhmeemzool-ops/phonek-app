@@ -2,8 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import '../screens/wanted_screen.dart';
-import '../screens/accessories_screen.dart';
-import '../screens/repair_directory_screen.dart';
 import '../data/app_state.dart';
 import '../data/catalog_data.dart' as catalog;
 import '../models/phone_model.dart';
@@ -103,9 +101,6 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget _buildHomeBody() {
     final appState = context.watch<AppState>();
     final listings = _filteredListings(appState.listings);
-    final screenWidth = MediaQuery.sizeOf(context).width;
-    final gridColumns = PhoneKBreakpoints.listingColumns(screenWidth);
-    final gridAspectRatio = screenWidth >= PhoneKBreakpoints.tablet ? PhoneKGridMetrics.homeWideAspectRatio : PhoneKGridMetrics.homeMobileAspectRatio;
 
     return RefreshIndicator(
       color: Theme.of(context).colorScheme.primary,
@@ -132,7 +127,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   controller: _searchController,
                   onChanged: (v) => setState(() => _searchQuery = v),
                   decoration: InputDecoration(
-                    hintText: 'ابحث عن هاتف، ماركة، أو سعة...',
+                    hintText: 'ابحث عن هاتف، ماركة، أو متجر...',
                     prefixIcon: Icon(Icons.search, color: Theme.of(context).colorScheme.primary),
                     suffixIcon: _searchQuery.isNotEmpty
                         ? IconButton(
@@ -149,7 +144,6 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           ),
           if(appState.isOffline) SliverToBoxAdapter(child: Container(padding:const EdgeInsets.all(10),color:PhoneKColors.warning,child:const Text('أنت غير متصل',textAlign:TextAlign.center,style:TextStyle(color:Colors.black,fontWeight:FontWeight.bold)))),
-          SliverToBoxAdapter(child: _buildShortcuts(context)),
           SliverToBoxAdapter(child: _buildBrandChips()),
           if (appState.isOffline && appState.recentOfflineListings.isNotEmpty)
             SliverToBoxAdapter(
@@ -206,30 +200,20 @@ class _HomeScreenState extends State<HomeScreen> {
             )
           else
             SliverPadding(
-              padding: const EdgeInsets.fromLTRB(
-                PhoneKSpacing.md,
-                PhoneKSpacing.sm,
-                PhoneKSpacing.md,
-                PhoneKSpacing.lg,
-              ),
-              sliver: SliverGrid(
-                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: gridColumns,
-                  mainAxisSpacing: PhoneKSpacing.md,
-                  crossAxisSpacing: PhoneKSpacing.md,
-                  childAspectRatio: gridAspectRatio,
-                ),
+              padding: const EdgeInsets.fromLTRB(12, 8, 12, 18),
+              sliver: SliverList(
                 delegate: SliverChildBuilderDelegate(
                   (context, index) {
                     final phone = listings[index];
-                    return PhoneCard(
-                      listing: phone,
-                      isFavorite: appState.isFavorite(phone.id),
-                      onFavoriteToggle: () => appState.toggleFavorite(phone.id),
-                      onTap: () => Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => PhoneDetailsScreen(listing: phone),
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: PhoneCard(
+                        listing: phone,
+                        isFavorite: appState.isFavorite(phone.id),
+                        onFavoriteToggle: () => appState.toggleFavorite(phone.id),
+                        onTap: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(builder: (_) => PhoneDetailsScreen(listing: phone)),
                         ),
                       ),
                     );
@@ -258,33 +242,6 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Widget _buildShortcuts(BuildContext context) => SizedBox(height:92,child:ListView(scrollDirection:Axis.horizontal,padding:const EdgeInsets.symmetric(horizontal:12,vertical:8),children:[
-    _shortcut(context,'مطلوب',Icons.assignment_outlined,()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const WantedScreen()))),
-    _shortcut(context,'إكسسوارات',Icons.cases_outlined,()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const AccessoriesScreen()))),
-    _shortcut(context,'دليل الصيانة',Icons.build_outlined,()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const RepairDirectoryScreen()))),
-  ]));
-  Widget _shortcut(BuildContext context, String title, IconData icon, VoidCallback onTap) =>
-      SizedBox(
-        width: 125,
-        child: Padding(
-          padding: const EdgeInsets.only(left: PhoneKSpacing.sm),
-          child: Card(
-            child: InkWell(
-              onTap: onTap,
-              borderRadius: BorderRadius.circular(PhoneKRadius.md),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(icon, color: Theme.of(context).colorScheme.primary),
-                  const SizedBox(width: PhoneKSpacing.sm),
-                  Text(title, style: PhoneKTypography.body.copyWith(fontWeight: FontWeight.w700)),
-                ],
-              ),
-            ),
-          ),
-        ),
-      );
-  
   Widget _buildBrandChips() {
     return SizedBox(
       height: 44,
