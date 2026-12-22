@@ -1,12 +1,12 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
-import '../widgets/auction_money_tear_effect.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 import '../data/app_state.dart';
 import '../models/phone_model.dart';
-import '../utils/formatters.dart';
 import '../services/auction_service.dart';
+import '../utils/formatters.dart';
+import '../widgets/auction_money_tear_effect.dart';
 
 class AuctionScreen extends StatefulWidget {
   const AuctionScreen({super.key,required this.listing});
@@ -34,12 +34,20 @@ class _AuctionScreenState extends State<AuctionScreen> {
   @override void dispose(){_refreshTimer?.cancel();super.dispose();}
   void _participateWithTear(String auctionId) {
     if (busy || _showTear) return;
-    // Show the tear only after the server confirms participation. A rejected
-    // or duplicate participation must never look like a successful price cut.
+    // Never show a success animation until the server accepts participation.
+    // Refresh without replacing the screen with a loading scaffold, so the
+    // effect starts immediately and remains visible during the data refresh.
     run(() async {
       await api.participate(auctionId);
-      if (mounted) setState(() => _showTear = true);
-    });
+      if (!mounted) return;
+      setState(() => _showTear = true);
+      try {
+        final latest = await api.forListing(widget.listing.id);
+        if (mounted) setState(() => auction = latest);
+      } catch (_) {
+        // Keep the last snapshot; the periodic refresh will retry.
+      }
+    }, refresh: false);
   }
   Future<void> load() async {
     setState(()=>loading=true);
@@ -47,9 +55,9 @@ class _AuctionScreenState extends State<AuctionScreen> {
     catch(e){if(mounted)setState(()=>error=e.toString());}
     finally{if(mounted)setState(()=>loading=false);}
   }
-  Future<void> run(Future<void> Function() action) async {
+  Future<void> run(Future<void> Function() action, {bool refresh = true}) async {
     if(busy)return;setState(()=>busy=true);
-    try{await action();await load();}
+    try{await action();if(refresh)await load();}
     catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('تعذر التنفيذ: '+e.toString())));}
     finally{if(mounted)setState(()=>busy=false);}
   }
