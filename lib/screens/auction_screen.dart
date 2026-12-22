@@ -4,8 +4,9 @@ import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 import '../data/app_state.dart';
 import '../models/phone_model.dart';
-import '../utils/formatters.dart';
 import '../services/auction_service.dart';
+import '../utils/formatters.dart';
+import '../widgets/auction_money_tear_effect.dart';
 
 class AuctionScreen extends StatefulWidget {
   const AuctionScreen({super.key,required this.listing});
@@ -18,6 +19,7 @@ class _AuctionScreenState extends State<AuctionScreen> {
   bool loading=true,busy=false;
   String? error;
   Timer? _refreshTimer;
+  bool _showTear = false;
   @override void initState(){
     super.initState();
     load();
@@ -30,15 +32,32 @@ class _AuctionScreenState extends State<AuctionScreen> {
     });
   }
   @override void dispose(){_refreshTimer?.cancel();super.dispose();}
+  void _participateWithTear(String auctionId) {
+    if (busy || _showTear) return;
+    // Never show a success animation until the server accepts participation.
+    // Refresh without replacing the screen with a loading scaffold, so the
+    // effect starts immediately and remains visible during the data refresh.
+    run(() async {
+      await api.participate(auctionId);
+      if (!mounted) return;
+      setState(() => _showTear = true);
+      try {
+        final latest = await api.forListing(widget.listing.id);
+        if (mounted) setState(() => auction = latest);
+      } catch (_) {
+        // Keep the last snapshot; the periodic refresh will retry.
+      }
+    }, refresh: false);
+  }
   Future<void> load() async {
     setState(()=>loading=true);
     try{final x=await api.forListing(widget.listing.id);if(mounted)setState(()=>auction=x);}
     catch(e){if(mounted)setState(()=>error=e.toString());}
     finally{if(mounted)setState(()=>loading=false);}
   }
-  Future<void> run(Future<void> Function() action) async {
+  Future<void> run(Future<void> Function() action, {bool refresh = true}) async {
     if(busy)return;setState(()=>busy=true);
-    try{await action();await load();}
+    try{await action();if(refresh)await load();}
     catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('تعذر التنفيذ: '+e.toString())));}
     finally{if(mounted)setState(()=>busy=false);}
   }
@@ -98,7 +117,8 @@ class _AuctionScreenState extends State<AuctionScreen> {
     final active=status=='ACTIVE'&&end!=null&&end.isAfter(DateTime.now());
     final ended=['ENDED','RESERVED','SOLD','COMPLETED'].contains(status);
     return Scaffold(appBar:AppBar(title:const Text('مزاد PhoneK'),actions:[IconButton(onPressed:load,icon:const Icon(Icons.refresh))]),
-      body:ListView(padding:const EdgeInsets.all(16),children:[
+      body:Stack(children:[
+        ListView(padding:const EdgeInsets.all(16),children:[
         Card(child:Padding(padding:const EdgeInsets.all(18),child:Column(children:[
           Text(widget.listing.title,style:Theme.of(context).textTheme.titleLarge,textAlign:TextAlign.center),
           const SizedBox(height:18),const Text('السعر الحالي'),
@@ -114,7 +134,7 @@ class _AuctionScreenState extends State<AuctionScreen> {
           if(end!=null)Text('موعد الإغلاق: '+end.toString())
         ]))),
         if(status=='PENDING')const Card(child:ListTile(leading:Icon(Icons.hourglass_top),title:Text('المزاد قيد مراجعة الإدارة'))),
-        if(active&&!owner)FilledButton.icon(onPressed:busy?null:()=>run(()=>api.participate(a['id'].toString())),icon:const Icon(Icons.bolt),label:const Text('شارك في تخفيض السعر')),
+        if(active&&!owner)FilledButton.icon(onPressed:busy?null:()=>_participateWithTear(a['id'].toString()),icon:const Icon(Icons.bolt),label:const Text('شارك في تخفيض السعر')),
         if(ended&&!owner&&status!='SOLD'&&status!='COMPLETED')FilledButton.icon(onPressed:busy?null:()=>run(() async {final until=await api.reserve(a['id'].toString());if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('تم الحجز حتى '+until.toString())));}),icon:const Icon(Icons.lock_clock),label:const Text('احجز الشراء بالسعر النهائي')),
         if(status=='RESERVED') ...[
           const Text('تم حجز الشراء. ارفع إثبات تحويل العربون خلال ساعة واحدة. العربون غير مسترد.'),
@@ -123,6 +143,10 @@ class _AuctionScreenState extends State<AuctionScreen> {
         if(status=='SOLD'||status=='COMPLETED')const Text('تم تأكيد البيع.'),
         const SizedBox(height:12),const Text('المشاركة مرة واحدة لكل حساب في المزاد الواحد. السعر لا يرتفع ولا توجد عروض شراء. أول مشترٍ يكمل الحجز والعربون بعد الإغلاق تكون له الأولوية.',style:TextStyle(height:1.5)),
         if(busy)const Center(child:CircularProgressIndicator())
+      ]),
+      if(_showTear) Positioned.fill(child: AuctionMoneyTearEffect(
+        onFinished: () { if (mounted && _showTear) setState(() => _showTear = false); },
+      )),
       ]));
   }
 }
