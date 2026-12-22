@@ -13,7 +13,7 @@ class AuctionScreen extends StatefulWidget {
   final PhoneListing listing;
   @override State<AuctionScreen> createState()=>_AuctionScreenState();
 }
-class _AuctionScreenState extends State<AuctionScreen> with SingleTickerProviderStateMixin {
+class _AuctionScreenState extends State<AuctionScreen> {
   final api=PhoneKAuctionService.instance;
   Map<String,dynamic>? auction;
   bool loading=true,busy=false;
@@ -34,9 +34,12 @@ class _AuctionScreenState extends State<AuctionScreen> with SingleTickerProvider
   @override void dispose(){_refreshTimer?.cancel();super.dispose();}
   void _participateWithTear(String auctionId) {
     if (busy || _showTear) return;
-    setState(() => _showTear = true);
-    // Start the visual response immediately; the server remains authoritative.
-    run(() => api.participate(auctionId));
+    // Show the tear only after the server confirms participation. A rejected
+    // or duplicate participation must never look like a successful price cut.
+    run(() async {
+      await api.participate(auctionId);
+      if (mounted) setState(() => _showTear = true);
+    });
   }
   Future<void> load() async {
     setState(()=>loading=true);
