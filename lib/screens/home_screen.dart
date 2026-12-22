@@ -242,33 +242,6 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Widget _buildShortcuts(BuildContext context) => SizedBox(height:92,child:ListView(scrollDirection:Axis.horizontal,padding:const EdgeInsets.symmetric(horizontal:12,vertical:8),children:[
-    _shortcut(context,'مطلوب',Icons.assignment_outlined,()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const WantedScreen()))),
-    _shortcut(context,'إكسسوارات',Icons.cases_outlined,()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const AccessoriesScreen()))),
-    _shortcut(context,'دليل الصيانة',Icons.build_outlined,()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const RepairDirectoryScreen()))),
-  ]));
-  Widget _shortcut(BuildContext context, String title, IconData icon, VoidCallback onTap) =>
-      SizedBox(
-        width: 125,
-        child: Padding(
-          padding: const EdgeInsets.only(left: PhoneKSpacing.sm),
-          child: Card(
-            child: InkWell(
-              onTap: onTap,
-              borderRadius: BorderRadius.circular(PhoneKRadius.md),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(icon, color: Theme.of(context).colorScheme.primary),
-                  const SizedBox(width: PhoneKSpacing.sm),
-                  Text(title, style: PhoneKTypography.body.copyWith(fontWeight: FontWeight.w700)),
-                ],
-              ),
-            ),
-          ),
-        ),
-      );
-  
   Widget _buildBrandChips() {
     return SizedBox(
       height: 44,
