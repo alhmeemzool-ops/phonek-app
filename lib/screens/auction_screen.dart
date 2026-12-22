@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import '../widgets/auction_money_tear_effect.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 import '../data/app_state.dart';
@@ -12,14 +13,17 @@ class AuctionScreen extends StatefulWidget {
   final PhoneListing listing;
   @override State<AuctionScreen> createState()=>_AuctionScreenState();
 }
-class _AuctionScreenState extends State<AuctionScreen> {
+class _AuctionScreenState extends State<AuctionScreen> with SingleTickerProviderStateMixin {
   final api=PhoneKAuctionService.instance;
   Map<String,dynamic>? auction;
   bool loading=true,busy=false;
   String? error;
   Timer? _refreshTimer;
+  late final AnimationController _tearController;
+  bool _showTear = false;
   @override void initState(){
     super.initState();
+    _tearController = AnimationController(vsync: this, duration: const Duration(milliseconds: 920));
     load();
     _refreshTimer=Timer.periodic(const Duration(seconds:12),(_) async {
       if(!mounted||busy||loading)return;
@@ -29,7 +33,16 @@ class _AuctionScreenState extends State<AuctionScreen> {
       }catch(_){}
     });
   }
-  @override void dispose(){_refreshTimer?.cancel();super.dispose();}
+  @override void dispose(){_refreshTimer?.cancel();_tearController.dispose();super.dispose();}
+  void _participateWithTear(String auctionId) {
+    if (busy || _showTear) return;
+    setState(() => _showTear = true);
+    // Start the visual response immediately; the server remains authoritative.
+    _tearController.forward(from: 0).whenComplete(() {
+      if (mounted) setState(() => _showTear = false);
+    });
+    run(() => api.participate(auctionId));
+  }
   Future<void> load() async {
     setState(()=>loading=true);
     try{final x=await api.forListing(widget.listing.id);if(mounted)setState(()=>auction=x);}
@@ -98,7 +111,8 @@ class _AuctionScreenState extends State<AuctionScreen> {
     final active=status=='ACTIVE'&&end!=null&&end.isAfter(DateTime.now());
     final ended=['ENDED','RESERVED','SOLD','COMPLETED'].contains(status);
     return Scaffold(appBar:AppBar(title:const Text('مزاد PhoneK'),actions:[IconButton(onPressed:load,icon:const Icon(Icons.refresh))]),
-      body:ListView(padding:const EdgeInsets.all(16),children:[
+      body:Stack(children:[
+        ListView(padding:const EdgeInsets.all(16),children:[
         Card(child:Padding(padding:const EdgeInsets.all(18),child:Column(children:[
           Text(widget.listing.title,style:Theme.of(context).textTheme.titleLarge,textAlign:TextAlign.center),
           const SizedBox(height:18),const Text('السعر الحالي'),
@@ -114,7 +128,7 @@ class _AuctionScreenState extends State<AuctionScreen> {
           if(end!=null)Text('موعد الإغلاق: '+end.toString())
         ]))),
         if(status=='PENDING')const Card(child:ListTile(leading:Icon(Icons.hourglass_top),title:Text('المزاد قيد مراجعة الإدارة'))),
-        if(active&&!owner)FilledButton.icon(onPressed:busy?null:()=>run(()=>api.participate(a['id'].toString())),icon:const Icon(Icons.bolt),label:const Text('شارك في تخفيض السعر')),
+        if(active&&!owner)FilledButton.icon(onPressed:busy?null:()=>_participateWithTear(a['id'].toString()),icon:const Icon(Icons.bolt),label:const Text('شارك في تخفيض السعر')),
         if(ended&&!owner&&status!='SOLD'&&status!='COMPLETED')FilledButton.icon(onPressed:busy?null:()=>run(() async {final until=await api.reserve(a['id'].toString());if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('تم الحجز حتى '+until.toString())));}),icon:const Icon(Icons.lock_clock),label:const Text('احجز الشراء بالسعر النهائي')),
         if(status=='RESERVED') ...[
           const Text('تم حجز الشراء. ارفع إثبات تحويل العربون خلال ساعة واحدة. العربون غير مسترد.'),
@@ -123,6 +137,11 @@ class _AuctionScreenState extends State<AuctionScreen> {
         if(status=='SOLD'||status=='COMPLETED')const Text('تم تأكيد البيع.'),
         const SizedBox(height:12),const Text('المشاركة مرة واحدة لكل حساب في المزاد الواحد. السعر لا يرتفع ولا توجد عروض شراء. أول مشترٍ يكمل الحجز والعربون بعد الإغلاق تكون له الأولوية.',style:TextStyle(height:1.5)),
         if(busy)const Center(child:CircularProgressIndicator())
+      ]),
+      if(_showTear) Positioned.fill(child: AuctionMoneyTearEffect(
+        key: ValueKey(_tearController.value),
+        onFinished: () { if (mounted && _showTear) setState(() => _showTear = false); },
+      )),
       ]));
   }
 }
