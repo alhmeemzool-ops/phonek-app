@@ -19,11 +19,9 @@ class _AuctionScreenState extends State<AuctionScreen> with SingleTickerProvider
   bool loading=true,busy=false;
   String? error;
   Timer? _refreshTimer;
-  late final AnimationController _tearController;
   bool _showTear = false;
   @override void initState(){
     super.initState();
-    _tearController = AnimationController(vsync: this, duration: const Duration(milliseconds: 920));
     load();
     _refreshTimer=Timer.periodic(const Duration(seconds:12),(_) async {
       if(!mounted||busy||loading)return;
@@ -33,14 +31,11 @@ class _AuctionScreenState extends State<AuctionScreen> with SingleTickerProvider
       }catch(_){}
     });
   }
-  @override void dispose(){_refreshTimer?.cancel();_tearController.dispose();super.dispose();}
+  @override void dispose(){_refreshTimer?.cancel();super.dispose();}
   void _participateWithTear(String auctionId) {
     if (busy || _showTear) return;
     setState(() => _showTear = true);
     // Start the visual response immediately; the server remains authoritative.
-    _tearController.forward(from: 0).whenComplete(() {
-      if (mounted) setState(() => _showTear = false);
-    });
     run(() => api.participate(auctionId));
   }
   Future<void> load() async {
@@ -139,7 +134,6 @@ class _AuctionScreenState extends State<AuctionScreen> with SingleTickerProvider
         if(busy)const Center(child:CircularProgressIndicator())
       ]),
       if(_showTear) Positioned.fill(child: AuctionMoneyTearEffect(
-        key: ValueKey(_tearController.value),
         onFinished: () { if (mounted && _showTear) setState(() => _showTear = false); },
       )),
       ]));
