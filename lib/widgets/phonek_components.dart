@@ -111,24 +111,25 @@ class PhoneKStatusChip extends StatelessWidget {
   final PhoneKStatusTone tone;
   final IconData? icon;
 
-  Color _color() {
+  Color _color(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     switch (tone) {
       case PhoneKStatusTone.success:
-        return PhoneKColors.success;
+        return isDark ? PhoneKColors.darkSuccess : PhoneKColors.success;
       case PhoneKStatusTone.warning:
-        return PhoneKColors.warning;
+        return isDark ? PhoneKColors.darkWarning : PhoneKColors.warning;
       case PhoneKStatusTone.danger:
-        return PhoneKColors.danger;
+        return isDark ? PhoneKColors.darkDanger : PhoneKColors.danger;
       case PhoneKStatusTone.info:
-        return PhoneKColors.info;
+        return isDark ? PhoneKColors.darkInfo : PhoneKColors.info;
       case PhoneKStatusTone.neutral:
-        return PhoneKColors.textSecondary;
+        return isDark ? PhoneKColors.darkTextSecondary : PhoneKColors.textSecondary;
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final color = _color();
+    final color = _color(context);
     return Container(
       padding: const EdgeInsets.symmetric(
         horizontal: PhoneKSpacing.sm,
