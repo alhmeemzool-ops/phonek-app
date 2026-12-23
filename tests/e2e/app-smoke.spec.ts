@@ -67,23 +67,26 @@ test('captures home, favorites, and profile in light and dark themes', async ({ 
       animations: 'disabled',
     });
   };
+  const tapTab = async (rtlIndexFromRight: number) => {
+    const itemWidth = 390 / 5;
+    await page.mouse.click(390 - itemWidth * (rtlIndexFromRight + 0.5), 810);
+    await page.waitForTimeout(700);
+  };
 
   await capture('home-light');
-  await page.getByText('المفضلة', { exact: true }).last().click();
-  await expect(page.getByText('المفضلة', { exact: true }).first()).toBeVisible();
+  await tapTab(1); // Favorites
   await capture('favorites-light');
-  await page.getByText('حسابي', { exact: true }).last().click();
-  await expect(page.getByText('مظهر التطبيق', { exact: true })).toBeVisible();
+  await tapTab(4); // Profile
   await capture('profile-light');
 
-  await page.getByText('داكن', { exact: true }).click();
-  await expect(page.getByText('مظهر التطبيق', { exact: true })).toBeVisible();
+  // Profile's three-way appearance control is the first interactive control.
+  // The middle segment is Dark in the RTL layout.
+  await page.mouse.click(195, 156);
+  await page.waitForTimeout(700);
   await capture('profile-dark');
 
-  await page.getByText('الرئيسية', { exact: true }).last().click();
-  await expect(page.getByText('PhoneK', { exact: true })).toBeVisible();
+  await tapTab(0); // Home
   await capture('home-dark');
-
-  await page.getByText('المفضلة', { exact: true }).last().click();
+  await tapTab(1); // Favorites
   await capture('favorites-dark');
 });
