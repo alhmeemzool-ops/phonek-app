@@ -22,7 +22,7 @@ test('PhoneK Flutter web app completes startup and renders its home screen', asy
   // Flutter Web keeps its semantic tree disabled until the accessibility
   // affordance is activated. Wait for the actual home screen, not a hidden
   // engine host or the animated native-style splash.
-  await expect(page.getByText('فونك | PhoneK', { exact: true })).toBeVisible({
+  await expect(page.getByText('PhoneK', { exact: true })).toBeVisible({
     timeout: 20_000,
   });
   expect(uncaughtErrors).toEqual([]);
@@ -33,7 +33,7 @@ test('PhoneK home screen fits mobile, standard, and tablet viewports', async ({ 
   await page.goto('/');
   await expect(page.locator('flt-glass-pane')).toBeAttached({ timeout: 45_000 });
   await exposeFlutterSemantics(page);
-  await expect(page.getByText('فونك | PhoneK', { exact: true })).toBeVisible({
+  await expect(page.getByText('PhoneK', { exact: true })).toBeVisible({
     timeout: 20_000,
   });
 
@@ -46,6 +46,6 @@ test('PhoneK home screen fits mobile, standard, and tablet viewports', async ({ 
     expect(viewport.scrollWidth, `horizontal overflow at ${width}px`).toBeLessThanOrEqual(
       viewport.width + 1,
     );
-    await expect(page.getByText('فونك | PhoneK', { exact: true })).toBeVisible();
+    await expect(page.getByText('PhoneK', { exact: true })).toBeVisible();
   }
 });
