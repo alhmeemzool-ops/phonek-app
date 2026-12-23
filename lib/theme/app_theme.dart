@@ -9,9 +9,9 @@ class AppColors {
   static const background = PhoneKColors.darkBackground;
   static const surface = PhoneKColors.darkSurface;
   static const surfaceLight = PhoneKColors.darkSurfaceMuted;
-  static const danger = PhoneKColors.danger;
-  static const warning = PhoneKColors.warning;
-  static const success = PhoneKColors.success;
+  static const danger = PhoneKColors.darkDanger;
+  static const warning = PhoneKColors.darkWarning;
+  static const success = PhoneKColors.darkSuccess;
   static const textPrimary = PhoneKColors.darkTextPrimary;
   static const textSecondary = PhoneKColors.darkTextSecondary;
 }
@@ -49,15 +49,23 @@ class AppTheme {
 
   static ThemeData _buildDarkTheme() {
     const scheme = ColorScheme.dark(
-      primary: PhoneKColors.gold,
+      primary: PhoneKColors.darkNavy,
       onPrimary: PhoneKColors.darkBackground,
-      secondary: Color(0xFF78AFC4),
+      secondary: PhoneKColors.darkTrustBlue,
       onSecondary: PhoneKColors.darkBackground,
-      tertiary: PhoneKColors.gold,
+      tertiary: PhoneKColors.darkGold,
       surface: PhoneKColors.darkSurface,
       onSurface: PhoneKColors.darkTextPrimary,
-      error: PhoneKColors.danger,
-      onError: Colors.white,
+      surfaceContainerLowest: PhoneKColors.darkBackground,
+      surfaceContainerLow: PhoneKColors.darkSurface,
+      surfaceContainer: PhoneKColors.darkSurfaceMuted,
+      surfaceContainerHigh: PhoneKColors.darkSurfaceRaised,
+      surfaceContainerHighest: PhoneKColors.darkSurfaceRaised,
+      onSurfaceVariant: PhoneKColors.darkTextSecondary,
+      outline: PhoneKColors.darkBorder,
+      outlineVariant: PhoneKColors.darkBorder,
+      error: PhoneKColors.darkDanger,
+      onError: PhoneKColors.darkBackground,
     );
 
     return _baseTheme(
@@ -68,8 +76,8 @@ class AppTheme {
       primaryText: PhoneKColors.darkTextPrimary,
       secondaryText: PhoneKColors.darkTextSecondary,
       borderColor: PhoneKColors.darkBorder,
-      selectedNavigation: PhoneKColors.gold,
-      unselectedNavigation: PhoneKColors.darkTextSecondary,
+      selectedNavigation: PhoneKColors.darkNavy,
+      unselectedNavigation: PhoneKColors.darkTextMuted,
       buttonForeground: PhoneKColors.darkBackground,
       brightness: Brightness.dark,
     );
@@ -119,7 +127,7 @@ class AppTheme {
       cardTheme: CardThemeData(
         color: cardColor,
         surfaceTintColor: Colors.transparent,
-        elevation: isDark ? 1 : 0,
+        elevation: 0,
         margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(PhoneKRadius.lg),
@@ -132,7 +140,7 @@ class AppTheme {
         unselectedItemColor: unselectedNavigation,
         type: BottomNavigationBarType.fixed,
         showUnselectedLabels: true,
-        elevation: 8,
+        elevation: isDark ? 0 : 8,
       ),
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: cardColor,
@@ -169,10 +177,10 @@ class AppTheme {
           borderSide: BorderSide(color: scheme.primary, width: 1.5),
         ),
         errorBorder: outline.copyWith(
-          borderSide: const BorderSide(color: PhoneKColors.danger),
+          borderSide: BorderSide(color: isDark ? PhoneKColors.darkDanger : PhoneKColors.danger),
         ),
         focusedErrorBorder: outline.copyWith(
-          borderSide: const BorderSide(color: PhoneKColors.danger, width: 1.5),
+          borderSide: BorderSide(color: isDark ? PhoneKColors.darkDanger : PhoneKColors.danger, width: 1.5),
         ),
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
@@ -238,8 +246,8 @@ class AppTheme {
         space: PhoneKSpacing.lg,
       ),
       snackBarTheme: SnackBarThemeData(
-        backgroundColor: isDark ? PhoneKColors.darkSurfaceMuted : PhoneKColors.navy,
-        contentTextStyle: const TextStyle(color: Colors.white, fontSize: 14),
+        backgroundColor: isDark ? PhoneKColors.darkSurfaceRaised : PhoneKColors.navy,
+        contentTextStyle: TextStyle(color: isDark ? PhoneKColors.darkTextPrimary : Colors.white, fontSize: 14),
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(PhoneKRadius.md),
