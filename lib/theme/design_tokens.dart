@@ -26,8 +26,7 @@ abstract final class PhoneKColors {
   // Dark palette: depth comes from stepped surfaces, not drop shadows.
   static const darkBackground = Color(0xFF121417);
   static const darkSurface = Color(0xFF1C1F24);
-  static const darkSurfaceMuted = Color(0xFF20252B);
-  static const darkSurfaceRaised = Color(0xFF262A31);
+  static const darkSurfaceMuted = Color(0xFF262A31);
   static const darkBorder = Color(0xFF3B424B);
   static const darkTextPrimary = Color(0xFFE6E8EB);
   static const darkTextSecondary = Color(0xFFA0A6AE);
