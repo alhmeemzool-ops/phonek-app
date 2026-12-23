@@ -72,7 +72,7 @@ class PhoneKApp extends StatelessWidget {
         navigatorKey: phoneKNavigatorKey,
         theme: AppTheme.light,
         darkTheme: AppTheme.dark,
-        themeMode: appState.isDarkMode ? ThemeMode.dark : ThemeMode.light,
+        themeMode: appState.themeMode,
         builder: (context, child) {
           NotificationService.setOnNotificationTap((data) async {
             final targetUserId =
