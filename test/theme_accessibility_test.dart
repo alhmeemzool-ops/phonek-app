@@ -22,7 +22,7 @@ void main() {
       expect(theme.cardTheme.elevation, 0);
       expect(PhoneKColors.darkSurface.computeLuminance(),
           greaterThan(PhoneKColors.darkBackground.computeLuminance()));
-      expect(PhoneKColors.darkSurfaceRaised.computeLuminance(),
+      expect(PhoneKColors.darkSurfaceMuted.computeLuminance(),
           greaterThan(PhoneKColors.darkSurface.computeLuminance()));
     });
 
@@ -30,7 +30,7 @@ void main() {
       const backgrounds = [
         PhoneKColors.darkBackground,
         PhoneKColors.darkSurface,
-        PhoneKColors.darkSurfaceRaised,
+        PhoneKColors.darkSurfaceMuted,
       ];
       const textColors = [
         PhoneKColors.darkTextPrimary,
