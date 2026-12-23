@@ -116,7 +116,7 @@ class _HomeScreenState extends State<HomeScreen> {
         slivers: [
           SliverToBoxAdapter(child: _buildTopHeader()),
           SliverToBoxAdapter(child: _buildHeroBanner(listings)),
-          if(appState.isOffline) SliverToBoxAdapter(child: Container(padding:const EdgeInsets.all(10),color:PhoneKColors.warning,child:const Text('أنت غير متصل',textAlign:TextAlign.center,style:TextStyle(color:Colors.black,fontWeight:FontWeight.bold)))),
+          if(appState.isOffline) SliverToBoxAdapter(child: Container(padding:const EdgeInsets.all(10),color:Theme.of(context).brightness == Brightness.dark ? PhoneKColors.darkWarning : PhoneKColors.warning,child:Text('أنت غير متصل',textAlign:TextAlign.center,style:TextStyle(color:Theme.of(context).brightness == Brightness.dark ? PhoneKColors.darkBackground : Colors.black,fontWeight:FontWeight.bold)))),
           SliverToBoxAdapter(child: _buildShortcuts(context)),
           SliverToBoxAdapter(child: _buildSectionHeading('🔥 أحدث الإعلانات', '${listings.length} إعلان')),
           SliverToBoxAdapter(child: _buildBrandChips()),
