@@ -23,12 +23,22 @@ abstract final class PhoneKColors {
   static const danger = Color(0xFFC43D3D);
   static const info = Color(0xFF236A9A);
 
-  static const darkBackground = Color(0xFF101820);
-  static const darkSurface = Color(0xFF1B2933);
-  static const darkSurfaceMuted = Color(0xFF263641);
-  static const darkBorder = Color(0xFF354651);
-  static const darkTextPrimary = Color(0xFFF3F5F6);
-  static const darkTextSecondary = Color(0xFFB6C1C8);
+  // Dark palette: depth comes from stepped surfaces, not drop shadows.
+  static const darkBackground = Color(0xFF121417);
+  static const darkSurface = Color(0xFF1C1F24);
+  static const darkSurfaceMuted = Color(0xFF20252B);
+  static const darkSurfaceRaised = Color(0xFF262A31);
+  static const darkBorder = Color(0xFF3B424B);
+  static const darkTextPrimary = Color(0xFFE6E8EB);
+  static const darkTextSecondary = Color(0xFFA0A6AE);
+  static const darkTextMuted = Color(0xFF8B919A);
+  static const darkNavy = Color(0xFF8CA7B8);
+  static const darkTrustBlue = Color(0xFFA4C1D0);
+  static const darkGold = Color(0xFFE0C16A);
+  static const darkSuccess = Color(0xFF65C995);
+  static const darkWarning = Color(0xFFE4B96B);
+  static const darkDanger = Color(0xFFF28A8A);
+  static const darkInfo = Color(0xFF8BBCE5);
 }
 
 abstract final class PhoneKSpacing {
