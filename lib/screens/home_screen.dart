@@ -116,7 +116,7 @@ class _HomeScreenState extends State<HomeScreen> {
         slivers: [
           SliverToBoxAdapter(child: _buildTopHeader()),
           SliverToBoxAdapter(child: _buildHeroBanner(listings)),
-          if(appState.isOffline) SliverToBoxAdapter(child: Container(padding:const EdgeInsets.all(10),color:PhoneKColors.warning,child:const Text('أنت غير متصل',textAlign:TextAlign.center,style:TextStyle(color:Colors.black,fontWeight:FontWeight.bold)))),
+          if(appState.isOffline) SliverToBoxAdapter(child: Container(padding:const EdgeInsets.all(10),color:Theme.of(context).brightness == Brightness.dark ? PhoneKColors.darkWarning : PhoneKColors.warning,child:Text('أنت غير متصل',textAlign:TextAlign.center,style:TextStyle(color:Theme.of(context).brightness == Brightness.dark ? PhoneKColors.darkBackground : Colors.black,fontWeight:FontWeight.bold)))),
           SliverToBoxAdapter(child: _buildShortcuts(context)),
           SliverToBoxAdapter(child: _buildSectionHeading('🔥 أحدث الإعلانات', '${listings.length} إعلان')),
           SliverToBoxAdapter(child: _buildBrandChips()),
@@ -228,32 +228,36 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Widget _buildTopHeader() {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final headerColors = isDark
+        ? [PhoneKColors.darkSurface, PhoneKColors.darkSurfaceMuted]
+        : [const Color(0xFF5420CA), const Color(0xFF4212A8)];
     return Container(
       padding: const EdgeInsets.fromLTRB(14, 8, 14, 16),
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [Color(0xFF5420CA), Color(0xFF4212A8)]),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: headerColors),
         borderRadius: BorderRadius.vertical(bottom: Radius.circular(22)),
       ),
       child: Column(children: [
         Row(children: [
-          Builder(builder: (ctx) => IconButton(tooltip: 'القائمة', onPressed: () => Scaffold.of(ctx).openDrawer(), icon: const Icon(Icons.menu_rounded, color: Colors.white))),
+          Builder(builder: (ctx) => IconButton(tooltip: 'القائمة', onPressed: () => Scaffold.of(ctx).openDrawer(), icon: Icon(Icons.menu_rounded, color: isDark ? PhoneKColors.darkTextPrimary : Colors.white))),
           const Spacer(),
-          const Text('PhoneK', style: TextStyle(color: Colors.white, fontSize: 23, fontWeight: FontWeight.w900, letterSpacing: .3)),
+          Text('PhoneK', style: TextStyle(color: isDark ? PhoneKColors.darkTextPrimary : Colors.white, fontSize: 23, fontWeight: FontWeight.w900, letterSpacing: .3)),
           const Spacer(),
-          IconButton(tooltip: 'الفلاتر', onPressed: _openFilterSheet, icon: const Icon(Icons.tune_rounded, color: Colors.white)),
+          IconButton(tooltip: 'الفلاتر', onPressed: _openFilterSheet, icon: Icon(Icons.tune_rounded, color: isDark ? PhoneKColors.darkTextPrimary : Colors.white)),
         ]),
         const SizedBox(height: 8),
         TextField(
           controller: _searchController, textDirection: TextDirection.rtl,
           onChanged: (v) => setState(() => _searchQuery = v),
           decoration: InputDecoration(
-            hintText: 'ابحث عن هاتف...', hintStyle: const TextStyle(color: Color(0xFF85838D), fontSize: 14),
-            filled: true, fillColor: Colors.white, prefixIcon: const Icon(Icons.search_rounded, color: Color(0xFF5420CA)),
+            hintText: 'ابحث عن هاتف...', hintStyle: TextStyle(color: isDark ? PhoneKColors.darkTextMuted : const Color(0xFF85838D), fontSize: 14),
+            filled: true, fillColor: isDark ? PhoneKColors.darkSurfaceMuted : Colors.white, prefixIcon: Icon(Icons.search_rounded, color: isDark ? PhoneKColors.darkNavy : const Color(0xFF5420CA)),
             suffixIcon: _searchQuery.isNotEmpty ? IconButton(icon: const Icon(Icons.close, size: 18), onPressed: () { _searchController.clear(); setState(() => _searchQuery = ''); }) : null,
             contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(15), borderSide: BorderSide.none),
             enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(15), borderSide: BorderSide.none),
-            focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(15), borderSide: const BorderSide(color: Color(0xFFFFC928), width: 1.5)),
+            focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(15), borderSide: BorderSide(color: isDark ? PhoneKColors.darkNavy : const Color(0xFFFFC928), width: 1.5)),
           ),
         ),
       ]),
@@ -261,63 +265,96 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Widget _buildHeroBanner(List<PhoneListing> listings) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final featured = listings.isEmpty ? null : listings.first;
     return Container(
       height: 154, margin: const EdgeInsets.fromLTRB(14, 16, 14, 10), padding: const EdgeInsets.symmetric(horizontal: 17, vertical: 13),
-      decoration: BoxDecoration(gradient: const LinearGradient(colors: [Color(0xFF101C53), Color(0xFF202F78)], begin: Alignment.centerRight, end: Alignment.bottomLeft), borderRadius: BorderRadius.circular(19)),
+      decoration: BoxDecoration(gradient: LinearGradient(colors: isDark ? [PhoneKColors.darkSurface, PhoneKColors.darkSurfaceMuted] : [const Color(0xFF101C53), const Color(0xFF202F78)], begin: Alignment.centerRight, end: Alignment.bottomLeft), borderRadius: BorderRadius.circular(19)),
       child: Row(children: [
         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
-          const Text('أحدث الهواتف', style: TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w900)),
+          Text('أحدث الهواتف', style: TextStyle(color: isDark ? PhoneKColors.darkTextPrimary : Colors.white, fontSize: 19, fontWeight: FontWeight.w900)),
           const SizedBox(height: 4),
-          const Text('بأفضل الأسعار', style: TextStyle(color: Color(0xFFE1E5FF), fontSize: 13, fontWeight: FontWeight.w500)),
+          Text('بأفضل الأسعار', style: TextStyle(color: isDark ? PhoneKColors.darkTextSecondary : const Color(0xFFE1E5FF), fontSize: 13, fontWeight: FontWeight.w500)),
           const SizedBox(height: 12),
           FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: const Color(0xFFFFC928), foregroundColor: const Color(0xFF17204E), padding: const EdgeInsets.symmetric(horizontal: 17, vertical: 8), minimumSize: const Size(0, 34)),
+            style: FilledButton.styleFrom(backgroundColor: isDark ? PhoneKColors.darkNavy : const Color(0xFFFFC928), foregroundColor: isDark ? PhoneKColors.darkBackground : const Color(0xFF17204E), padding: const EdgeInsets.symmetric(horizontal: 17, vertical: 8), minimumSize: const Size(0, 34)),
             onPressed: () { _searchController.clear(); setState(() { _searchQuery = ''; _selectedBrand = null; _selectedCity = null; }); },
             child: const Text('تسوق الآن', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12)),
           ),
         ])),
         const SizedBox(width: 8),
         SizedBox(width: 112, child: featured != null && featured.imageUrls.isNotEmpty
-          ? Image.network(featured.imageUrls.first, fit: BoxFit.contain, errorBuilder: (_, __, ___) => const Icon(Icons.smartphone_rounded, size: 88, color: Colors.white70))
-          : const Icon(Icons.devices_rounded, size: 88, color: Colors.white70)),
+          ? Image.network(featured.imageUrls.first, fit: BoxFit.contain, errorBuilder: (_, __, ___) => Icon(Icons.smartphone_rounded, size: 88, color: isDark ? PhoneKColors.darkTextSecondary : Colors.white70))
+          : Icon(Icons.devices_rounded, size: 88, color: isDark ? PhoneKColors.darkTextSecondary : Colors.white70)),
       ]),
     );
   }
 
   Widget _buildShortcuts(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final entries = [
       ('هواتف', Icons.phone_iphone_rounded, const Color(0xFFECE5FF), const Color(0xFF5420CA), () { _searchController.clear(); setState(() { _searchQuery = ''; _selectedBrand = null; }); }),
       ('مزادات', Icons.gavel_rounded, const Color(0xFFFFF1D6), const Color(0xFFB87900), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const _AuctionDirectoryScreen()))),
       ('محلات', Icons.storefront_rounded, const Color(0xFFE2F5EE), const Color(0xFF16845D), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const _ShopDirectoryScreen()))),
       ('أجهزة مطلوبة', Icons.assignment_turned_in_outlined, const Color(0xFFFFE9E9), const Color(0xFFCF4444), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const WantedScreen()))),
     ];
+    const darkCategoryColors = [
+      PhoneKColors.darkNavy,
+      PhoneKColors.darkGold,
+      PhoneKColors.darkSuccess,
+      PhoneKColors.darkDanger,
+    ];
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
-      child: Row(children: entries.map((entry) => Expanded(child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 3),
-        child: Material(color: entry.$3, borderRadius: BorderRadius.circular(14), child: InkWell(
-          onTap: entry.$5, borderRadius: BorderRadius.circular(14),
-          child: SizedBox(height: 82, child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-            Icon(entry.$2, color: entry.$4, size: 25), const SizedBox(height: 6),
-            FittedBox(fit: BoxFit.scaleDown, child: Text(entry.$1, style: TextStyle(color: entry.$4, fontSize: 11, fontWeight: FontWeight.w800))),
-          ])),
-        )),
-      ))).toList()),
+      child: Row(children: entries.asMap().entries.map((item) {
+        final entry = item.value;
+        final categoryColor = isDark ? darkCategoryColors[item.key] : entry.$4;
+        return Expanded(child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 3),
+          child: Material(
+            color: isDark ? PhoneKColors.darkSurfaceMuted : entry.$3,
+            borderRadius: BorderRadius.circular(14),
+            child: InkWell(
+              onTap: entry.$5,
+              borderRadius: BorderRadius.circular(14),
+              child: SizedBox(
+                height: 82,
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(entry.$2, color: categoryColor, size: 25),
+                    const SizedBox(height: 6),
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(entry.$1, style: TextStyle(
+                        color: categoryColor,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w800,
+                      )),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ));
+      }).toList()),
     );
   }
 
   Widget _buildSectionHeading(String title, String count) => Padding(
     padding: const EdgeInsets.fromLTRB(16, 14, 16, 2),
     child: Row(children: [
-      Text(title, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900, color: Color(0xFF24212B))),
-      const Spacer(), Text(count, style: TextStyle(fontSize: 11, color: Colors.grey.shade600, fontWeight: FontWeight.w600)),
+      Text(title, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900, color: Theme.of(context).colorScheme.onSurface)),
+      const Spacer(), Text(count, style: TextStyle(fontSize: 11, color: Theme.of(context).colorScheme.onSurfaceVariant, fontWeight: FontWeight.w600)),
     ]),
   );
 
-  Widget _buildNavigationDrawer() => Drawer(
+  Widget _buildNavigationDrawer() {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return Drawer(
     child: SafeArea(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      Container(height: 112, alignment: Alignment.center, decoration: const BoxDecoration(gradient: LinearGradient(colors: [Color(0xFF5420CA), Color(0xFF4212A8)])), child: const Text('PhoneK', style: TextStyle(color: Colors.white, fontSize: 25, fontWeight: FontWeight.w900))),
+      Container(height: 112, alignment: Alignment.center, decoration: BoxDecoration(gradient: LinearGradient(colors: isDark ? [PhoneKColors.darkSurface, PhoneKColors.darkSurfaceMuted] : [const Color(0xFF5420CA), const Color(0xFF4212A8)])), child: Text('PhoneK', style: TextStyle(color: isDark ? PhoneKColors.darkTextPrimary : Colors.white, fontSize: 25, fontWeight: FontWeight.w900))),
       _drawerItem(Icons.home_rounded, 'الرئيسية', () => setState(() => _currentIndex = 0)),
       _drawerItem(Icons.favorite_rounded, 'المفضلة', () => setState(() => _currentIndex = 1)),
       _drawerItem(Icons.add_circle_rounded, 'إضافة هاتف', () => setState(() => _currentIndex = 2)),
@@ -327,9 +364,10 @@ class _HomeScreenState extends State<HomeScreen> {
       _drawerItem(Icons.build_circle_outlined, 'دليل الصيانة', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const RepairDirectoryScreen()))),
     ])),
   );
+  }
 
   Widget _drawerItem(IconData icon, String label, VoidCallback action) => ListTile(
-    leading: Icon(icon, color: const Color(0xFF5420CA)), title: Text(label),
+    leading: Icon(icon, color: Theme.of(context).colorScheme.primary), title: Text(label),
     onTap: () { Navigator.pop(context); action(); },
   );
 

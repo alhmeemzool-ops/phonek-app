@@ -13,6 +13,7 @@ import 'features/merchant_badges/level_up_celebration.dart';
 import 'services/notification_service.dart';
 import 'services/secure_session_storage.dart';
 import 'theme/app_theme.dart';
+import 'theme/design_tokens.dart';
 
 export 'widgets/phonek_update_dialog.dart' show PhoneKUpdateDialog;
 
@@ -30,14 +31,14 @@ Future<void> main() async {
   ErrorWidget.builder = (details) => Directionality(
         textDirection: TextDirection.rtl,
         child: ColoredBox(
-          color: const Color(0xFF121212),
+          color: PhoneKColors.darkBackground,
           child: Center(
             child: Padding(
               padding: const EdgeInsets.all(24),
               child: Text(
                 'تعذر عرض الصفحة. أغلق التطبيق وافتحه من جديد.',
                 textAlign: TextAlign.center,
-                style: const TextStyle(color: Colors.white70, fontSize: 14),
+                style: const TextStyle(color: PhoneKColors.darkTextSecondary, fontSize: 14),
               ),
             ),
           ),
@@ -72,7 +73,7 @@ class PhoneKApp extends StatelessWidget {
         navigatorKey: phoneKNavigatorKey,
         theme: AppTheme.light,
         darkTheme: AppTheme.dark,
-        themeMode: appState.isDarkMode ? ThemeMode.dark : ThemeMode.light,
+        themeMode: appState.themeMode,
         builder: (context, child) {
           NotificationService.setOnNotificationTap((data) async {
             final targetUserId =

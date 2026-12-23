@@ -20,7 +20,18 @@ class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
   @override Widget build(BuildContext context) {
     final appState = context.watch<AppState>();
-    if (!appState.isLoggedIn) return Scaffold(appBar: AppBar(title: const Text('حسابي')), body: Center(child: ElevatedButton(onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const LoginScreen())), child: const Text('تسجيل الدخول'))));
+    if (!appState.isLoggedIn) return Scaffold(
+      appBar: AppBar(title: const Text('حسابي')),
+      body: ListView(children: [
+        const SizedBox(height: PhoneKSpacing.lg),
+        _themeModeControl(context, appState),
+        const SizedBox(height: PhoneKSpacing.xl),
+        Center(child: ElevatedButton(
+          onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const LoginScreen())),
+          child: const Text('تسجيل الدخول'),
+        )),
+      ]),
+    );
     final merchant = appState.isShopOwner || appState.isAdmin;
     return Scaffold(appBar: AppBar(title: const Text('حسابي')), body: ListView(children: [
       const SizedBox(height: PhoneKSpacing.lg),
@@ -28,13 +39,7 @@ class ProfileScreen extends StatelessWidget {
       const SizedBox(height: PhoneKSpacing.sm), Center(child: Text(appState.userName ?? '', style: PhoneKTypography.sectionTitle)),
       if (appState.userEmail != null) ...[const SizedBox(height: PhoneKSpacing.xs), Center(child: Text(appState.userEmail!, style: PhoneKTypography.helper.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant)))],
       const SizedBox(height: PhoneKSpacing.xl),
-      SwitchListTile(
-        title: const Text('الوضع الليلي'),
-        subtitle: Text(appState.isDarkMode ? 'الخلفية السوداء' : 'الخلفية البيضاء'),
-        value: appState.isDarkMode,
-        onChanged: appState.setDarkMode,
-        secondary: Icon(appState.isDarkMode ? Icons.dark_mode : Icons.light_mode, color: Theme.of(context).colorScheme.primary),
-      ),
+      _themeModeControl(context, appState),
       if (!merchant) _tile(context, Icons.list_alt, 'إعلاناتي', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MyListingsScreen()))),
       _tile(context, Icons.storefront, 'متجري', () {
         // لا نعتمد على isShopOwner هنا؛ يتم تحميلها بشكل غير متزامن وقد تكون
@@ -79,6 +84,26 @@ class ProfileScreen extends StatelessWidget {
       const SizedBox(height: 16),
     ]));
   }
+  Widget _themeModeControl(BuildContext context, AppState appState) => Padding(
+        padding: const EdgeInsets.symmetric(horizontal: PhoneKSpacing.lg, vertical: PhoneKSpacing.sm),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('مظهر التطبيق', style: PhoneKTypography.cardTitle.copyWith(color: Theme.of(context).colorScheme.onSurface)),
+          const SizedBox(height: PhoneKSpacing.xs),
+          Text('اختار الوضع المناسب أو خليه يتبع إعداد الجهاز.', style: PhoneKTypography.helper.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant)),
+          const SizedBox(height: PhoneKSpacing.sm),
+          SizedBox(width: double.infinity, child: SegmentedButton<ThemeMode>(
+            segments: const [
+              ButtonSegment(value: ThemeMode.light, label: Text('فاتح'), icon: Icon(Icons.light_mode_outlined)),
+              ButtonSegment(value: ThemeMode.dark, label: Text('داكن'), icon: Icon(Icons.dark_mode_outlined)),
+              ButtonSegment(value: ThemeMode.system, label: Text('النظام'), icon: Icon(Icons.settings_suggest_outlined)),
+            ],
+            selected: {appState.themeMode},
+            onSelectionChanged: (selection) => appState.setThemeMode(selection.first),
+            showSelectedIcon: false,
+          )),
+        ]),
+      );
+
   Widget _tile(BuildContext context, IconData icon, String title, VoidCallback onTap, {Color? color}) => ListTile(
         contentPadding: const EdgeInsets.symmetric(horizontal: PhoneKSpacing.lg),
         minLeadingWidth: PhoneKSpacing.xl,

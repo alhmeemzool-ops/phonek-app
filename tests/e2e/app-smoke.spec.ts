@@ -49,3 +49,44 @@ test('PhoneK home screen fits mobile, standard, and tablet viewports', async ({ 
     await expect(page.getByText('PhoneK', { exact: true })).toBeVisible();
   }
 });
+
+
+test('captures home, favorites, and profile in light and dark themes', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  await expect(page.locator('flt-glass-pane')).toBeAttached({ timeout: 45_000 });
+  await exposeFlutterSemantics(page);
+  await expect(page.getByText('PhoneK', { exact: true })).toBeVisible({
+    timeout: 20_000,
+  });
+
+  const capture = async (name: string) => {
+    await page.screenshot({
+      path: `test-results/phonek-${name}.png`,
+      fullPage: true,
+      animations: 'disabled',
+    });
+  };
+  const tapTab = async (rtlIndexFromRight: number) => {
+    const itemWidth = 390 / 5;
+    await page.mouse.click(390 - itemWidth * (rtlIndexFromRight + 0.5), 810);
+    await page.waitForTimeout(700);
+  };
+
+  await capture('home-light');
+  await tapTab(1); // Favorites
+  await capture('favorites-light');
+  await tapTab(4); // Profile
+  await capture('profile-light');
+
+  // Profile's three-way appearance control is the first interactive control.
+  // The middle segment is Dark in the RTL layout.
+  await page.mouse.click(195, 156);
+  await page.waitForTimeout(700);
+  await capture('profile-dark');
+
+  await tapTab(0); // Home
+  await capture('home-dark');
+  await tapTab(1); // Favorites
+  await capture('favorites-dark');
+});

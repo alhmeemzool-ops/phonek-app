@@ -31,6 +31,7 @@ class PhoneCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
+    final isDark = theme.brightness == Brightness.dark;
     final dataSaver = context.watch<AppState>().dataSaverEnabled;
     final imageWidth = dataSaver ? 320 : 700;
     final imageQuality = dataSaver ? 50 : 72;
@@ -80,15 +81,15 @@ class PhoneCard extends StatelessWidget {
                     right: PhoneKSpacing.sm,
                     child: DecoratedBox(
                       decoration: BoxDecoration(
-                        color: PhoneKColors.navy.withValues(alpha: 0.82),
+                        color: (isDark ? PhoneKColors.darkNavy : PhoneKColors.navy).withValues(alpha: 0.9),
                         borderRadius: BorderRadius.circular(PhoneKRadius.sm),
                       ),
-                      child: const Padding(
-                        padding: EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
                         child: Text(
                           'PhoneK',
                           style: TextStyle(
-                            color: Colors.white,
+                            color: isDark ? PhoneKColors.darkBackground : Colors.white,
                             fontSize: 10,
                             fontWeight: FontWeight.w600,
                           ),
@@ -97,13 +98,13 @@ class PhoneCard extends StatelessWidget {
                     ),
                   ),
                   if (listing.subscriptionActive)
-                    const Positioned(
+                    Positioned(
                       top: 8,
                       right: 8,
                       child: _Badge(
                         text: 'معرض مميز',
-                        color: PhoneKColors.gold,
-                        textColor: PhoneKColors.textPrimary,
+                        color: isDark ? PhoneKColors.darkGold : PhoneKColors.gold,
+                        textColor: isDark ? PhoneKColors.darkBackground : PhoneKColors.textPrimary,
                       ),
                     ),
                   if (listing.hasActiveOffer)
@@ -112,38 +113,38 @@ class PhoneCard extends StatelessWidget {
                       right: 8,
                       child: _Badge(
                         text: 'عرض -${listing.offerDiscountPercent}%',
-                        color: PhoneKColors.success,
-                        textColor: Colors.white,
+                        color: isDark ? PhoneKColors.darkSuccess : PhoneKColors.success,
+                        textColor: isDark ? PhoneKColors.darkBackground : Colors.white,
                       ),
                     ),
                   if (listing.isFeatured)
-                    const Positioned(
+                    Positioned(
                       top: 8,
                       left: 8,
                       child: _Badge(
                         text: 'مميز',
-                        color: PhoneKColors.trustBlue,
-                        textColor: Colors.white,
+                        color: isDark ? PhoneKColors.darkTrustBlue : PhoneKColors.trustBlue,
+                        textColor: isDark ? PhoneKColors.darkBackground : Colors.white,
                       ),
                     ),
                   if (listing.status == ListingStatus.sold)
-                    const Positioned(
+                    Positioned(
                       bottom: 8,
                       left: 8,
                       child: _Badge(
                         text: 'تم البيع',
-                        color: PhoneKColors.danger,
-                        textColor: Colors.white,
+                        color: isDark ? PhoneKColors.darkDanger : PhoneKColors.danger,
+                        textColor: isDark ? PhoneKColors.darkBackground : Colors.white,
                       ),
                     ),
                   if (listing.condition == DeviceCondition.cracked)
-                    const Positioned(
+                    Positioned(
                       top: 38,
                       left: 8,
                       child: _Badge(
                         text: 'به عيوب',
-                        color: PhoneKColors.warning,
-                        textColor: Colors.white,
+                        color: isDark ? PhoneKColors.darkWarning : PhoneKColors.warning,
+                        textColor: isDark ? PhoneKColors.darkBackground : Colors.white,
                       ),
                     ),
                   if (onFavoriteToggle != null)
@@ -159,10 +160,8 @@ class PhoneCard extends StatelessWidget {
                         ),
                         icon: Icon(
                           isFavorite ? Icons.favorite : Icons.favorite_border,
-                          color: isFavorite ? PhoneKColors.danger : Colors.white,
-                          shadows: const [
-                            Shadow(color: Colors.black54, blurRadius: 5),
-                          ],
+                          color: isFavorite ? (isDark ? PhoneKColors.darkDanger : PhoneKColors.danger) : (isDark ? PhoneKColors.darkTextPrimary : Colors.white),
+                          shadows: isDark ? const [] : const [Shadow(color: Colors.black54, blurRadius: 5)],
                         ),
                       ),
                     ),
