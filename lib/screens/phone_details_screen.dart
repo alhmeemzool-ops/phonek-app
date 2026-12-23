@@ -472,7 +472,7 @@ class _PhotoGalleryScreenState extends State<_PhotoGalleryScreen> {
   late int _index;
   @override void initState() { super.initState(); _index = widget.initialIndex.clamp(0, widget.images.length - 1); _controller = PageController(initialPage: _index); }
   @override void dispose() { _controller.dispose(); super.dispose(); }
-  @override Widget build(BuildContext context) => Scaffold(backgroundColor: Colors.black, appBar: AppBar(backgroundColor: Colors.black, foregroundColor: Colors.white, title: Text('${widget.title}  •  ${_index + 1}/${widget.images.length}')), body: PageView.builder(
+  @override Widget build(BuildContext context) => Scaffold(backgroundColor: Theme.of(context).brightness == Brightness.dark ? PhoneKColors.darkBackground : const Color(0xFF121212), appBar: AppBar(backgroundColor: Theme.of(context).brightness == Brightness.dark ? PhoneKColors.darkBackground : const Color(0xFF121212), foregroundColor: Theme.of(context).brightness == Brightness.dark ? PhoneKColors.darkTextPrimary : Colors.white, title: Text('${widget.title}  •  ${_index + 1}/${widget.images.length}')), body: PageView.builder(
     controller: _controller, itemCount: widget.images.length, onPageChanged: (i) => setState(() => _index = i), itemBuilder: (_, i) => InteractiveViewer(minScale: 1, maxScale: 4, child: Center(child: CachedNetworkImage(imageUrl: widget.images[i], fit: BoxFit.contain, errorWidget: (_, __, ___) => const Icon(Icons.broken_image, color: Colors.white, size: 60)))),
   ));
 }
