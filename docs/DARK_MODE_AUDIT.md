@@ -11,8 +11,7 @@ Dark mode uses the same semantic token names as light mode. Dark-specific values
 | gold | #D5A928 | #E0C16A | Brand accent |
 | background | #F6F7F8 | #121417 | App and page background |
 | surface | #FFFFFF | #1C1F24 | Cards, app bars, navigation |
-| surfaceMuted | #EEF1F3 | #20252B | Inputs and subtle controls |
-| surfaceRaised | — | #262A31 | Raised sheets and high-level containers |
+| surfaceMuted | #EEF1F3 | #262A31 | Inputs and raised containers |
 | border | #DCE2E6 | #3B424B | Outlines and dividers |
 | textPrimary | #17232D | #E6E8EB | Titles and primary body text |
 | textSecondary | #52616B | #A0A6AE | Supporting text |
