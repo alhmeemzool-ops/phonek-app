@@ -13,6 +13,7 @@ import 'features/merchant_badges/level_up_celebration.dart';
 import 'services/notification_service.dart';
 import 'services/secure_session_storage.dart';
 import 'theme/app_theme.dart';
+import 'theme/design_tokens.dart';
 
 export 'widgets/phonek_update_dialog.dart' show PhoneKUpdateDialog;
 
