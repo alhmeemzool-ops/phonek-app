@@ -284,7 +284,7 @@ class _HomeScreenState extends State<HomeScreen> {
         ])),
         const SizedBox(width: 8),
         SizedBox(width: 112, child: featured != null && featured.imageUrls.isNotEmpty
-          ? Image.network(featured.imageUrls.first, fit: BoxFit.contain, errorBuilder: (_, __, ___) => const Icon(Icons.smartphone_rounded, size: 88, color: isDark ? PhoneKColors.darkTextSecondary : Colors.white70))
+          ? Image.network(featured.imageUrls.first, fit: BoxFit.contain, errorBuilder: (_, __, ___) => Icon(Icons.smartphone_rounded, size: 88, color: isDark ? PhoneKColors.darkTextSecondary : Colors.white70))
           : Icon(Icons.devices_rounded, size: 88, color: isDark ? PhoneKColors.darkTextSecondary : Colors.white70)),
       ]),
     );
@@ -298,18 +298,46 @@ class _HomeScreenState extends State<HomeScreen> {
       ('محلات', Icons.storefront_rounded, const Color(0xFFE2F5EE), const Color(0xFF16845D), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const _ShopDirectoryScreen()))),
       ('أجهزة مطلوبة', Icons.assignment_turned_in_outlined, const Color(0xFFFFE9E9), const Color(0xFFCF4444), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const WantedScreen()))),
     ];
+    const darkCategoryColors = [
+      PhoneKColors.darkNavy,
+      PhoneKColors.darkGold,
+      PhoneKColors.darkSuccess,
+      PhoneKColors.darkDanger,
+    ];
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
-      child: Row(children: entries.map((entry) => Expanded(child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 3),
-        child: Material(color: entry.$3, borderRadius: BorderRadius.circular(14), child: InkWell(
-          onTap: entry.$5, borderRadius: BorderRadius.circular(14),
-          child: SizedBox(height: 82, child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-            Icon(entry.$2, color: categoryColor, size: 25), const SizedBox(height: 6),
-            FittedBox(fit: BoxFit.scaleDown, child: Text(entry.$1, style: TextStyle(color: categoryColor, fontSize: 11, fontWeight: FontWeight.w800))),
-          ])),
-        )),
-      ));
+      child: Row(children: entries.asMap().entries.map((item) {
+        final entry = item.value;
+        final categoryColor = isDark ? darkCategoryColors[item.key] : entry.$4;
+        return Expanded(child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 3),
+          child: Material(
+            color: isDark ? PhoneKColors.darkSurfaceMuted : entry.$3,
+            borderRadius: BorderRadius.circular(14),
+            child: InkWell(
+              onTap: entry.$5,
+              borderRadius: BorderRadius.circular(14),
+              child: SizedBox(
+                height: 82,
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(entry.$2, color: categoryColor, size: 25),
+                    const SizedBox(height: 6),
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(entry.$1, style: TextStyle(
+                        color: categoryColor,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w800,
+                      )),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ));
       }).toList()),
     );
   }
