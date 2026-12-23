@@ -30,14 +30,14 @@ Future<void> main() async {
   ErrorWidget.builder = (details) => Directionality(
         textDirection: TextDirection.rtl,
         child: ColoredBox(
-          color: const Color(0xFF121212),
+          color: PhoneKColors.darkBackground,
           child: Center(
             child: Padding(
               padding: const EdgeInsets.all(24),
               child: Text(
                 'تعذر عرض الصفحة. أغلق التطبيق وافتحه من جديد.',
                 textAlign: TextAlign.center,
-                style: const TextStyle(color: Colors.white70, fontSize: 14),
+                style: const TextStyle(color: PhoneKColors.darkTextSecondary, fontSize: 14),
               ),
             ),
           ),
