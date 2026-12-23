@@ -246,7 +246,7 @@ class AppTheme {
         space: PhoneKSpacing.lg,
       ),
       snackBarTheme: SnackBarThemeData(
-        backgroundColor: isDark ? PhoneKColors.darkSurfaceRaised : PhoneKColors.navy,
+        backgroundColor: isDark ? PhoneKColors.darkSurfaceMuted : PhoneKColors.navy,
         contentTextStyle: TextStyle(color: isDark ? PhoneKColors.darkTextPrimary : Colors.white, fontSize: 14),
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(
