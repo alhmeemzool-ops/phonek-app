@@ -7,7 +7,7 @@ import 'package:phonek_app/theme/app_theme.dart';
 void main() {
   test('light and dark themes preserve Trust First palette', () {
     expect(AppTheme.light.colorScheme.primary, PhoneKColors.navy);
-    expect(AppTheme.dark.colorScheme.primary, PhoneKColors.gold);
+    expect(AppTheme.dark.colorScheme.primary, PhoneKColors.darkNavy);
     expect(AppTheme.light.colorScheme.surface, PhoneKColors.surface);
     expect(AppTheme.dark.colorScheme.surface, PhoneKColors.darkSurface);
   });
