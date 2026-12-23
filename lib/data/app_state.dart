@@ -72,7 +72,7 @@ class AppState extends ChangeNotifier {
   String? _userName;
   bool _isLoadingListings = false;
   bool _dataSaver = false;
-  bool _isDarkMode = true;
+  ThemeMode _themeMode = ThemeMode.system;
   bool _offline = false;
   List<PhoneListing> _recentOfflineListings = [];
   StreamSubscription<List<ConnectivityResult>>? _connectivitySubscription;
@@ -105,20 +105,44 @@ class AppState extends ChangeNotifier {
   bool get isAdmin => _isAdmin;
   bool get isShopOwner => _isShopOwner;
   bool get dataSaverEnabled => _dataSaver;
-  bool get isDarkMode => _isDarkMode;
+  ThemeMode get themeMode => _themeMode;
+  bool get isDarkMode => _themeMode == ThemeMode.dark;
 
   Future<void> _loadThemePreference() async {
     final prefs = await SharedPreferences.getInstance();
-    _isDarkMode = prefs.getBool('phonek_dark_mode') ?? true;
+    final savedMode = prefs.getString('phonek_theme_mode');
+    if (savedMode != null) {
+      _themeMode = ThemeMode.values.firstWhere(
+        (mode) => mode.name == savedMode,
+        orElse: () => ThemeMode.system,
+      );
+    } else if (prefs.containsKey('phonek_dark_mode')) {
+      // Migrate the previous two-state preference without changing the user's choice.
+      _themeMode = prefs.getBool('phonek_dark_mode') == true
+          ? ThemeMode.dark
+          : ThemeMode.light;
+      await prefs.setString('phonek_theme_mode', _themeMode.name);
+    } else {
+      _themeMode = ThemeMode.system;
+    }
     notifyListeners();
   }
 
-  Future<void> setDarkMode(bool enabled) async {
-    _isDarkMode = enabled;
+  Future<void> setThemeMode(ThemeMode mode) async {
+    _themeMode = mode;
     notifyListeners();
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool('phonek_dark_mode', enabled);
+    await prefs.setString('phonek_theme_mode', mode.name);
+    // Keep the legacy key in sync for any older code still reading it.
+    if (mode != ThemeMode.system) {
+      await prefs.setBool('phonek_dark_mode', mode == ThemeMode.dark);
+    } else {
+      await prefs.remove('phonek_dark_mode');
+    }
   }
+
+  Future<void> setDarkMode(bool enabled) =>
+      setThemeMode(enabled ? ThemeMode.dark : ThemeMode.light);
   bool get isOffline => _offline;
   List<PhoneListing> get recentOfflineListings => List.unmodifiable(_recentOfflineListings);
 
