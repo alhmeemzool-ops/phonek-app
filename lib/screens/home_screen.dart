@@ -119,7 +119,7 @@ class _HomeScreenState extends State<HomeScreen> {
           SliverToBoxAdapter(child: _buildHeroBanner(listings)),
           if(appState.isOffline) SliverToBoxAdapter(child: Container(padding:const EdgeInsets.all(10),color:PhoneKColors.warning,child:const Text('أنت غير متصل',textAlign:TextAlign.center,style:TextStyle(color:Colors.black,fontWeight:FontWeight.bold)))),
           SliverToBoxAdapter(child: _buildShortcuts(context)),
-          SliverToBoxAdapter(child: _buildSectionHeading('🔥 أحدث الإعلانات', '${listings.length} إعلان')),
+          SliverToBoxAdapter(child: _buildSectionHeading('🔥 أحدث الإعلانات', '${listings.length} إعلان')),,
           SliverToBoxAdapter(child: _buildBrandChips()),
           if (appState.isOffline && appState.recentOfflineListings.isNotEmpty)
             SliverToBoxAdapter(
@@ -330,7 +330,7 @@ class _HomeScreenState extends State<HomeScreen> {
   );
 
   Widget _drawerItem(IconData icon, String label, VoidCallback action) => ListTile(
-    leading: const Icon(Icons.circle, color: Color(0xFF5420CA), size: 9), title: Text(label),
+    leading: Icon(icon, color: const Color(0xFF5420CA)), title: Text(label),
     onTap: () { Navigator.pop(context); action(); },
   );
 
