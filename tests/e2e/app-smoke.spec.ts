@@ -49,3 +49,41 @@ test('PhoneK home screen fits mobile, standard, and tablet viewports', async ({ 
     await expect(page.getByText('PhoneK', { exact: true })).toBeVisible();
   }
 });
+
+
+test('captures home, favorites, and profile in light and dark themes', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  await expect(page.locator('flt-glass-pane')).toBeAttached({ timeout: 45_000 });
+  await exposeFlutterSemantics(page);
+  await expect(page.getByText('PhoneK', { exact: true })).toBeVisible({
+    timeout: 20_000,
+  });
+
+  const capture = async (name: string) => {
+    await page.screenshot({
+      path: `test-results/phonek-${name}.png`,
+      fullPage: true,
+      animations: 'disabled',
+    });
+  };
+
+  await capture('home-light');
+  await page.getByText('المفضلة', { exact: true }).last().click();
+  await expect(page.getByText('المفضلة', { exact: true }).first()).toBeVisible();
+  await capture('favorites-light');
+  await page.getByText('حسابي', { exact: true }).last().click();
+  await expect(page.getByText('مظهر التطبيق', { exact: true })).toBeVisible();
+  await capture('profile-light');
+
+  await page.getByText('داكن', { exact: true }).click();
+  await expect(page.getByText('مظهر التطبيق', { exact: true })).toBeVisible();
+  await capture('profile-dark');
+
+  await page.getByText('الرئيسية', { exact: true }).last().click();
+  await expect(page.getByText('PhoneK', { exact: true })).toBeVisible();
+  await capture('home-dark');
+
+  await page.getByText('المفضلة', { exact: true }).last().click();
+  await capture('favorites-dark');
+});
