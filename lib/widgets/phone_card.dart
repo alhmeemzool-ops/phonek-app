@@ -84,8 +84,8 @@ class PhoneCard extends StatelessWidget {
                         color: (isDark ? PhoneKColors.darkNavy : PhoneKColors.navy).withValues(alpha: 0.9),
                         borderRadius: BorderRadius.circular(PhoneKRadius.sm),
                       ),
-                      child: const Padding(
-                        padding: EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
                         child: Text(
                           'PhoneK',
                           style: TextStyle(
@@ -98,13 +98,13 @@ class PhoneCard extends StatelessWidget {
                     ),
                   ),
                   if (listing.subscriptionActive)
-                    const Positioned(
+                    Positioned(
                       top: 8,
                       right: 8,
                       child: _Badge(
                         text: 'معرض مميز',
-                        color: PhoneKColors.gold,
-                        textColor: PhoneKColors.textPrimary,
+                        color: isDark ? PhoneKColors.darkGold : PhoneKColors.gold,
+                        textColor: isDark ? PhoneKColors.darkBackground : PhoneKColors.textPrimary,
                       ),
                     ),
                   if (listing.hasActiveOffer)
@@ -118,7 +118,7 @@ class PhoneCard extends StatelessWidget {
                       ),
                     ),
                   if (listing.isFeatured)
-                    const Positioned(
+                    Positioned(
                       top: 8,
                       left: 8,
                       child: _Badge(
@@ -128,7 +128,7 @@ class PhoneCard extends StatelessWidget {
                       ),
                     ),
                   if (listing.status == ListingStatus.sold)
-                    const Positioned(
+                    Positioned(
                       bottom: 8,
                       left: 8,
                       child: _Badge(
@@ -138,7 +138,7 @@ class PhoneCard extends StatelessWidget {
                       ),
                     ),
                   if (listing.condition == DeviceCondition.cracked)
-                    const Positioned(
+                    Positioned(
                       top: 38,
                       left: 8,
                       child: _Badge(
