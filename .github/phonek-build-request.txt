@@ -1,2 +1,2 @@
-request=2026-12-21-auction-v1.1
-reason=Build and publish the merged PhoneK descending auction release using the existing lightweight Quick Android APK workflow; retain private owner-only distribution mode.
+request=2026-12-23-home-uiux-v1
+reason=Build and publish the merged PhoneK home screen redesign using the existing lightweight Quick Android APK workflow; retain private owner-only distribution mode.
