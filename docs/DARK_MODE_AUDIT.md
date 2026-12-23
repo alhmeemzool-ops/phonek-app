@@ -52,4 +52,4 @@ Ratios use WCAG relative luminance. Body text and meaningful icons target at lea
 - Existing saved light/dark preferences are migrated without changing the user's selection.
 - Profile offers **فاتح / داكن / النظام** and remains available while signed out.
 - Charts and illustrations must be reviewed per component; this app revision does not recolor user-uploaded listing photos.
-- Screenshot capture for the home, listing details, and profile screens in both modes remains part of the visual QA gate before merge.
+- Automated Playwright captures of the home, favorites, and profile screens in both modes are uploaded as the E2E artifact and remain part of the visual QA gate before merge.
