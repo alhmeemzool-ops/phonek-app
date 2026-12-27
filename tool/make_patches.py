@@ -84,8 +84,9 @@ def build_one(item, new_apk, new_sha, started):
     try:
         if time.monotonic() - started >= BUDGET:
             return None, {"baseVersionCode": base, "reason": "20-minute budget exceeded"}
+        remaining = max(1, int(BUDGET - (time.monotonic() - started)))
         p = run(["curl", "-fL", "--retry", "5", "--retry-delay", "3",
-                 "--retry-all-errors", "-o", str(old), item["apkUrl"]], 900)
+                 "--retry-all-errors", "-o", str(old), item["apkUrl"]], min(900, remaining))
         if p.returncode or not old.exists():
             return None, {"baseVersionCode": base, "reason": f"download failed (exit {p.returncode})"}
         old_size = old.stat().st_size
@@ -93,12 +94,14 @@ def build_one(item, new_apk, new_sha, started):
             return None, {"baseVersionCode": base, "reason": "base APK sha256 mismatch"}
         if time.monotonic() - started >= BUDGET:
             return None, {"baseVersionCode": base, "reason": "20-minute budget exceeded"}
-        p = run(["timeout", "900", "dart", "run", "tool/build_patch.dart",
-                 str(old), str(new_apk), str(patch)], 915)
+        remaining = max(1, int(BUDGET - (time.monotonic() - started)))
+        p = run(["timeout", str(remaining), "dart", "run", "tool/build_patch.dart",
+                 str(old), str(new_apk), str(patch)], remaining + 5)
         if p.returncode or not patch.exists() or patch.stat().st_size == 0:
             return None, {"baseVersionCode": base, "reason": f"patch build failed (exit {p.returncode})"}
-        p = run(["timeout", "900", "dart", "run", "tool/validate_patch.dart",
-                 str(old), str(patch), str(rebuilt)], 915)
+        remaining = max(1, int(BUDGET - (time.monotonic() - started)))
+        p = run(["timeout", str(remaining), "dart", "run", "tool/validate_patch.dart",
+                 str(old), str(patch), str(rebuilt)], remaining + 5)
         if p.returncode or not rebuilt.exists():
             return None, {"baseVersionCode": base, "reason": f"patch validation failed (exit {p.returncode})"}
         if sha256_file(rebuilt) != new_sha:
