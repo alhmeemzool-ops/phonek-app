@@ -151,11 +151,19 @@ class PhoneKUpdate {
   static bool isAllowedAssetUrl(String value) {
     if (value.startsWith(_releaseAssetPrefix)) return true;
     final uri = Uri.tryParse(value);
-    return uri != null &&
-        uri.scheme == 'https' &&
-        uri.host == 'hnuzqjotgmdgqjpbrqlb.supabase.co' &&
-        uri.path.startsWith('/storage/v1/object/sign/phonek-owner-updates/') &&
-        uri.queryParameters.containsKey('token');
+    if (uri == null ||
+        uri.scheme != 'https' ||
+        uri.host != 'hnuzqjotgmdgqjpbrqlb.supabase.co' ||
+        uri.port != 443 ||
+        uri.userInfo.isNotEmpty ||
+        uri.fragment.isNotEmpty ||
+        !uri.path.startsWith(
+          '/storage/v1/object/sign/phonek-owner-updates/',
+        )) {
+      return false;
+    }
+    final token = uri.queryParameters['token'];
+    return token != null && token.isNotEmpty;
   }
 
   static bool _isHexSha256Value(String value) =>
