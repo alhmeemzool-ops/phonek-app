@@ -255,6 +255,8 @@ jobs:
         continue-on-error: true
         timeout-minutes: 25
         env:
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          PHONEK_PRIVATE_STORAGE_URL: https://hnuzqjotgmdgqjpbrqlb.supabase.co/storage/v1/object/phonek-owner-updates
           # Keep direct patches for the two latest published bases so users
           # who skipped one Quick release can still update without full APK.
           PHONEK_MAX_PATCH_BASES: 4
@@ -366,6 +368,8 @@ jobs:
 
       - name: Write Quick update manifest
         env:
+          SUPABASE_URL: https://hnuzqjotgmdgqjpbrqlb.supabase.co
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           VERSION_NAME: ${{ steps.version.outputs.version_name }}
           VERSION_CODE: ${{ steps.version.outputs.version_code }}
         run: |
@@ -400,7 +404,9 @@ jobs:
             upload "releases/$tag/app-release.apk" "build/app/outputs/flutter-apk/app-release.apk" "application/vnd.android.package-archive"
             while IFS= read -r patch_file; do
               [ -n "$patch_file" ] || continue
-              base="$(basename "$patch_file" | sed -E 's/^patch-from-([0-9]+)\\.bin$/\\1/')"
+              base="${patch_file##*/}"
+              base="${base#patch-from-}"
+              base="${base%.bin}"
               [[ "$base" =~ ^[0-9]+$ ]] || { echo "Invalid patch filename: $patch_file"; exit 1; }
               upload "releases/$tag/patch-from-$base.bin" "$patch_file" "application/octet-stream"
             done < <(python3 - <<'PY'
