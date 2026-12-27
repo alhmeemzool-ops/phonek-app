@@ -1,6 +1,6 @@
 # PhoneK private owner update gateway — implementation notes
 
-Status: **groundwork only; not production-enabled**.
+Status: **implementation in PR; not production-enabled or merged**.
 
 ## What this change adds
 - A private Storage bucket named `phonek-owner-updates`.
@@ -17,10 +17,12 @@ The manifest's `apkUrl`, `patchUrl`, and `patches[].url` are currently used as a
 
 ## Required secrets and remaining integration
 - Configure `SUPABASE_SERVICE_ROLE_KEY` as an Edge Function secret. It must never enter Flutter, GitHub artifacts, or logs.
-- Configure a narrowly scoped GitHub Actions secret/credential for uploading release assets to the private bucket.
+- Configure the GitHub Actions repository secret `SUPABASE_SERVICE_ROLE_KEY`; it is used only in server-side workflow steps and must never be added to Flutter, committed files, or build artifacts.
+- A one-time `workflow_dispatch` input `owner_bootstrap=true` is required after merge to publish the bridge APK through the existing owner-only manifest path. It does not advance public `update.json`; run it only while the database policy is `private`. After the owner phone installs that bridge build, use normal runs (`owner_bootstrap=false`) so new APKs/patches go only to private Storage.
 - Flutter's private update path now invokes the JWT-protected Edge Function with the signed-in session and locally stored device ID; public update handling remains unchanged. A parser test covers allowed private signed URLs and rejects wrong hosts/public bucket URLs.
-- Update the release workflow to upload `manifest.json`, APK, and patches to the private bucket and stop committing the owner manifest to the public repository.
+- The release workflow now has separate public/private paths: normal private runs upload the APK, patches, and manifest to the private bucket without creating public GitHub releases or committing the owner manifest. The patch builder can retrieve private base APKs for subsequent deltas.
 - Deploy the migration and function to a staging Supabase environment, test owner/device/non-owner/anonymous/private-disabled cases, and verify signed URL expiry before production rollout.
+- Run the new PR CI workflow, fix all failures, then execute the bootstrap release and validate the owner phone before enabling private-only releases.
 
 ## Important
-This PR intentionally does not deploy anything to Supabase production, change the current app update client, change the existing public manifests, or publish a new APK. Until the remaining integration is complete and verified, the existing owner manifest/release assets remain publicly accessible and this PR does **not** make the current update channel private by itself.
+This PR does not deploy anything to Supabase, change production secrets/policies, merge itself, or publish an APK. The existing 1.0.111 owner manifest and historical GitHub release assets remain public until the bridge is installed and a separately approved cleanup is performed. This PR alone does **not** make the currently installed app's update channel private.
