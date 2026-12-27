@@ -170,7 +170,11 @@ jobs:
           if-no-files-found: error
 
       - name: Fetch latest update manifest
+        id: distribution
         shell: bash
+        env:
+          SUPABASE_URL: https://hnuzqjotgmdgqjpbrqlb.supabase.co
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
         run: |
           git fetch origin main
           git show origin/main:update.json > latest-public-update.json || cp update.json latest-public-update.json
@@ -209,6 +213,35 @@ jobs:
           if [ "$update_mode" != "public" ]; then update_mode="private"; fi
           echo "PhoneK update distribution mode: $update_mode"
           echo "$update_mode" > update-distribution-mode.txt
+          echo "mode=$update_mode" >> "$GITHUB_OUTPUT"
+          if [ "$update_mode" = "private" ]; then
+            test -n "$SUPABASE_SERVICE_ROLE_KEY" || {
+              echo "Missing SUPABASE_SERVICE_ROLE_KEY; refusing to publish owner APK assets publicly."
+              exit 1
+            }
+            # Prefer the latest private manifest as the delta-patch base.
+            # A 404 is allowed only for first-time private-bucket bootstrap.
+            status=$(curl -sS -o latest-private-owner.json -w '%{http_code}' \
+              "$SUPABASE_URL/storage/v1/object/phonek-owner-updates/manifest.json" \
+              -H "apikey: $SUPABASE_SERVICE_ROLE_KEY" \
+              -H "Authorization: Bearer $SUPABASE_SERVICE_ROLE_KEY")
+            if [ "$status" = "200" ]; then
+              python3 - <<'PY'
+          import json
+          from pathlib import Path
+          data=json.loads(Path("latest-private-owner.json").read_text())
+          if not isinstance(data,dict) or not isinstance(data.get("versionCode"),int):
+              raise SystemExit("Private owner manifest is malformed")
+          Path("latest-update.json").write_text(json.dumps(data,ensure_ascii=False,indent=2)+"\\n")
+          print("Using latest manifest from private Storage.")
+          PY
+            elif [ "$status" = "404" ]; then
+              echo "Private manifest not found; using current public owner manifest only for initial bootstrap."
+            else
+              echo "Cannot read private owner manifest (HTTP $status); refusing to build against stale base."
+              exit 1
+            fi
+          fi
 
       - name: Run incremental update tests
         if: env.SKIP_PATCHES != 'true'
@@ -261,6 +294,7 @@ jobs:
           PY
 
       - name: Publish versioned Quick Release
+        if: steps.distribution.outputs.mode == 'public'
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION_NAME: ${{ steps.version.outputs.version_name }}
@@ -282,6 +316,7 @@ jobs:
           gh release create "$tag" "${assets[@]}" --title "PhoneK Quick ${VERSION_NAME}" --notes "Quick APK update ${VERSION_NAME} (${VERSION_CODE})"
 
       - name: Verify published release assets
+        if: steps.distribution.outputs.mode == 'public'
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
@@ -343,6 +378,42 @@ jobs:
             echo "Private mode: public update.json remains unchanged."
           fi
 
+          if [ "$(cat update-distribution-mode.txt)" = "private" ]; then
+            test -n "$SUPABASE_SERVICE_ROLE_KEY" || {
+              echo "Missing SUPABASE_SERVICE_ROLE_KEY; refusing public fallback."
+              exit 1
+            }
+            tag="quick-v${VERSION_NAME}"
+            bucket="$SUPABASE_URL/storage/v1/object/phonek-owner-updates"
+            upload() {
+              local object_path="$1"
+              local file_path="$2"
+              local mime="$3"
+              curl -fsS --retry 3 --retry-all-errors -X POST \
+                "$bucket/$object_path" \
+                -H "apikey: $SUPABASE_SERVICE_ROLE_KEY" \
+                -H "Authorization: Bearer $SUPABASE_SERVICE_ROLE_KEY" \
+                -H "x-upsert: true" \
+                -H "Content-Type: $mime" \
+                --data-binary "@$file_path" >/dev/null
+            }
+            upload "releases/$tag/app-release.apk" "build/app/outputs/flutter-apk/app-release.apk" "application/vnd.android.package-archive"
+            while IFS= read -r patch_file; do
+              [ -n "$patch_file" ] || continue
+              base="$(basename "$patch_file" | sed -E 's/^patch-from-([0-9]+)\\.bin$/\\1/')"
+              [[ "$base" =~ ^[0-9]+$ ]] || { echo "Invalid patch filename: $patch_file"; exit 1; }
+              upload "releases/$tag/patch-from-$base.bin" "$patch_file" "application/octet-stream"
+            done < <(python3 - <<'PY'
+          import json
+          for patch in json.load(open("patch-results.json")).get("patches", []):
+              print(patch["file"])
+          PY
+            )
+            upload "manifest.json" "owner-update.json" "application/json"
+            echo "Owner APK, patches, and manifest uploaded to private Supabase Storage."
+          fi
+
+          if [ "$(cat update-distribution-mode.txt)" = "public" ]; then
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add owner-update.json
@@ -360,3 +431,6 @@ jobs:
           done
           echo "Failed to push update manifest after 3 attempts."
           exit 1
+          else
+            echo "Private mode: manifest remains only in private Storage; no owner manifest is committed to the public repository."
+          fi
