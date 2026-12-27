@@ -1,0 +1,23 @@
+{
+  "name": "PhoneK Flutter Live Preview",
+  "image": "ghcr.io/cirruslabs/flutter:3.47.2",
+  "forwardPorts": [8080],
+  "portsAttributes": {
+    "8080": {
+      "label": "PhoneK live preview",
+      "onAutoForward": "openBrowser"
+    }
+  },
+  "postCreateCommand": "flutter pub get",
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "Dart-Code.flutter"
+      ],
+      "settings": {
+        "dart.flutterHotReloadOnSave": "all",
+        "editor.formatOnSave": true
+      }
+    }
+  }
+}
