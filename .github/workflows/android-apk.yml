@@ -3,6 +3,12 @@ name: Quick Android APK
 # The manifest commit made by this workflow is excluded to prevent build loops.
 on:
   workflow_dispatch:
+    inputs:
+      owner_bootstrap:
+        description: "Publish one owner-only bridge APK publicly so existing owner app versions can upgrade to the private gateway"
+        required: false
+        type: boolean
+        default: false
   push:
     branches:
       - main
@@ -175,6 +181,7 @@ jobs:
         env:
           SUPABASE_URL: https://hnuzqjotgmdgqjpbrqlb.supabase.co
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          OWNER_BOOTSTRAP: ${{ github.event.inputs.owner_bootstrap || 'false' }}
         run: |
           git fetch origin main
           git show origin/main:update.json > latest-public-update.json || cp update.json latest-public-update.json
@@ -214,7 +221,8 @@ jobs:
           echo "PhoneK update distribution mode: $update_mode"
           echo "$update_mode" > update-distribution-mode.txt
           echo "mode=$update_mode" >> "$GITHUB_OUTPUT"
-          if [ "$update_mode" = "private" ]; then
+          echo "bootstrap=$OWNER_BOOTSTRAP" >> "$GITHUB_OUTPUT"
+          if [ "$update_mode" = "private" ] && [ "$OWNER_BOOTSTRAP" != "true" ]; then
             test -n "$SUPABASE_SERVICE_ROLE_KEY" || {
               echo "Missing SUPABASE_SERVICE_ROLE_KEY; refusing to publish owner APK assets publicly."
               exit 1
@@ -296,7 +304,7 @@ jobs:
           PY
 
       - name: Publish versioned Quick Release
-        if: steps.distribution.outputs.mode == 'public'
+        if: steps.distribution.outputs.mode == 'public' || steps.distribution.outputs.bootstrap == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION_NAME: ${{ steps.version.outputs.version_name }}
@@ -318,7 +326,7 @@ jobs:
           gh release create "$tag" "${assets[@]}" --title "PhoneK Quick ${VERSION_NAME}" --notes "Quick APK update ${VERSION_NAME} (${VERSION_CODE})"
 
       - name: Verify published release assets
-        if: steps.distribution.outputs.mode == 'public'
+        if: steps.distribution.outputs.mode == 'public' || steps.distribution.outputs.bootstrap == 'true'
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
@@ -382,7 +390,7 @@ jobs:
             echo "Private mode: public update.json remains unchanged."
           fi
 
-          if [ "$(cat update-distribution-mode.txt)" = "private" ]; then
+          if [ "$(cat update-distribution-mode.txt)" = "private" ] && [ "${{ github.event.inputs.owner_bootstrap || 'false' }}" != "true" ]; then
             test -n "$SUPABASE_SERVICE_ROLE_KEY" || {
               echo "Missing SUPABASE_SERVICE_ROLE_KEY; refusing public fallback."
               exit 1
@@ -419,7 +427,7 @@ jobs:
             echo "Owner APK, patches, and manifest uploaded to private Supabase Storage."
           fi
 
-          if [ "$(cat update-distribution-mode.txt)" = "public" ]; then
+          if [ "$(cat update-distribution-mode.txt)" = "public" ] || [ "${{ github.event.inputs.owner_bootstrap || 'false' }}" = "true" ]; then
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add owner-update.json
