@@ -101,6 +101,29 @@ jobs:
           chmod 600 android/upload-keystore.jks android/key.properties
           keytool -list -keystore android/upload-keystore.jks -storepass "$KEYSTORE_PASSWORD" -alias "$KEY_ALIAS" >/dev/null
 
+      - name: Fetch private owner version counter
+        shell: bash
+        env:
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: |
+          if [ -z "$SUPABASE_SERVICE_ROLE_KEY" ]; then
+            echo "Private version counter unavailable; distribution check later will enforce credentials when required."
+            exit 0
+          fi
+          status=$(curl -sS -o latest-private-version.json -w '%{http_code}' \
+            "https://hnuzqjotgmdgqjpbrqlb.supabase.co/storage/v1/object/phonek-owner-updates/manifest.json" \
+            -H "apikey: $SUPABASE_SERVICE_ROLE_KEY" \
+            -H "Authorization: Bearer $SUPABASE_SERVICE_ROLE_KEY")
+          if [ "$status" = "200" ]; then
+            echo "Loaded private owner version counter."
+          elif [ "$status" = "404" ]; then
+            rm -f latest-private-version.json
+            echo "No private owner manifest yet."
+          else
+            echo "Private version counter lookup failed (HTTP $status)."
+            exit 1
+          fi
+
       - name: Install dependencies
         run: flutter pub get
 
@@ -127,9 +150,12 @@ jobs:
           manifest = json.loads(Path("update.json").read_text())
           owner_path = Path("owner-update.json")
           owner_manifest = json.loads(owner_path.read_text()) if owner_path.exists() else {}
+          private_path = Path("latest-private-version.json")
+          private_manifest = json.loads(private_path.read_text()) if private_path.exists() else {}
           current_code = max(
               int(manifest.get("versionCode", 0)),
               int(owner_manifest.get("versionCode", 0)),
+              int(private_manifest.get("versionCode", 0)),
           )
           pubspec = Path("pubspec.yaml").read_text()
           m = re.search(r"^version:\s*([0-9]+\.[0-9]+\.[0-9]+)\+([0-9]+)\s*$", pubspec, re.M)
@@ -137,7 +163,8 @@ jobs:
               raise SystemExit("Cannot parse pubspec.yaml version")
           pub_name, pub_code = m.group(1), int(m.group(2))
           current_code = max(current_code, pub_code)
-          current_source = owner_manifest if int(owner_manifest.get("versionCode", 0)) >= int(manifest.get("versionCode", 0)) else manifest
+          candidates = [manifest, owner_manifest, private_manifest]
+          current_source = max(candidates, key=lambda item: int(item.get("versionCode", 0)))
           current_name = str(current_source.get("versionName", pub_name))
           sem = re.fullmatch(r"(\d+)\.(\d+)\.(\d+)", current_name)
           if not sem:
