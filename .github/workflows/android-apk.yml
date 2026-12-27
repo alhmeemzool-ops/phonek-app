@@ -425,7 +425,7 @@ jobs:
             echo "Private mode: public update.json remains unchanged."
           fi
 
-          if [ "$(cat update-distribution-mode.txt)" = "private" ] && [ "${{ github.event.inputs.owner_bootstrap || 'false' }}" != "true" ]; then
+          if [ "$(cat update-distribution-mode.txt)" = "private" ]; then
             test -n "$SUPABASE_SERVICE_ROLE_KEY" || {
               echo "Missing SUPABASE_SERVICE_ROLE_KEY; refusing public fallback."
               exit 1
