@@ -18,7 +18,7 @@ The manifest's `apkUrl`, `patchUrl`, and `patches[].url` are currently used as a
 ## Required secrets and remaining integration
 - Configure `SUPABASE_SERVICE_ROLE_KEY` as an Edge Function secret. It must never enter Flutter, GitHub artifacts, or logs.
 - Configure a narrowly scoped GitHub Actions secret/credential for uploading release assets to the private bucket.
-- Update Flutter's private update path to POST to `/functions/v1/phonek-owner-update` with the signed-in user's bearer token and the locally stored device ID. The public update path must remain unchanged.
+- Flutter's private update path now invokes the JWT-protected Edge Function with the signed-in session and locally stored device ID; public update handling remains unchanged. A parser test covers allowed private signed URLs and rejects wrong hosts/public bucket URLs.
 - Update the release workflow to upload `manifest.json`, APK, and patches to the private bucket and stop committing the owner manifest to the public repository.
 - Deploy the migration and function to a staging Supabase environment, test owner/device/non-owner/anonymous/private-disabled cases, and verify signed URL expiry before production rollout.
 
