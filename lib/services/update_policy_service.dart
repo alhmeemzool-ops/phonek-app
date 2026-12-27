@@ -15,8 +15,19 @@ class PhoneKUpdatePolicyService {
 
   static const String publicManifestUrl =
       'https://raw.githubusercontent.com/alhmeemzool-ops/phonek-app/main/update.json';
-  static const String ownerManifestUrl =
-      'https://raw.githubusercontent.com/alhmeemzool-ops/phonek-app/main/owner-update.json';
+  static const String ownerManifestUrl = 'phonek-owner-update';
+
+  static Future<Map<String, dynamic>> fetchOwnerUpdateManifest() async {
+    final response = await Supabase.instance.client.functions.invoke(
+      'phonek-owner-update',
+      body: {'deviceId': await _deviceId()},
+    );
+    if (response.status != 200 || response.data is! Map) {
+      throw StateError('Owner update gateway rejected the request (${response.status}).');
+    }
+    return Map<String, dynamic>.from(response.data as Map);
+  }
+
   static const String _deviceIdKey = 'phonek_update_device_id';
 
   static Future<String> _deviceId() async {

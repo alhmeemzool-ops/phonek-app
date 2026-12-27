@@ -79,7 +79,7 @@ class PhoneKUpdate {
         rawLegacyUrl.isNotEmpty &&
         rawLegacySha is String &&
         rawLegacyBase is num &&
-        _isReleaseAssetUrlValue(rawLegacyUrl) &&
+        isAllowedAssetUrl(rawLegacyUrl) &&
         _isHexSha256Value(rawLegacySha)) {
       legacyUrl = rawLegacyUrl;
       legacySha = rawLegacySha.toLowerCase();
@@ -110,7 +110,7 @@ class PhoneKUpdate {
             (size != null && size is! num) ||
             base.toInt() < 0 ||
             !_isHexSha256Value(baseSha) ||
-            !_isReleaseAssetUrlValue(url) ||
+            !isAllowedAssetUrl(url) ||
             !_isHexSha256Value(patchSha) ||
             (size is num && size < 0)) {
           debugPrint('PhoneK update: ignoring malformed patch entry: $raw');
@@ -148,8 +148,23 @@ class PhoneKUpdate {
     );
   }
 
-  static bool _isReleaseAssetUrlValue(String value) =>
-      value.startsWith(_releaseAssetPrefix);
+  static bool isAllowedAssetUrl(String value) {
+    if (value.startsWith(_releaseAssetPrefix)) return true;
+    final uri = Uri.tryParse(value);
+    if (uri == null ||
+        uri.scheme != 'https' ||
+        uri.host != 'hnuzqjotgmdgqjpbrqlb.supabase.co' ||
+        uri.port != 443 ||
+        uri.userInfo.isNotEmpty ||
+        uri.fragment.isNotEmpty ||
+        !uri.path.startsWith(
+          '/storage/v1/object/sign/phonek-owner-updates/',
+        )) {
+      return false;
+    }
+    final token = uri.queryParameters['token'];
+    return token != null && token.isNotEmpty;
+  }
 
   static bool _isHexSha256Value(String value) =>
       RegExp(r'^[0-9a-f]{64}$', caseSensitive: false).hasMatch(value);
@@ -384,6 +399,11 @@ class PhoneKUpdateService {
     for (var attempt = 1; attempt <= 2; attempt++) {
       try {
         final now = DateTime.now().millisecondsSinceEpoch;
+        if (manifestUrl == PhoneKUpdatePolicyService.ownerManifestUrl) {
+          final manifest = await PhoneKUpdatePolicyService.fetchOwnerUpdateManifest()
+              .timeout(const Duration(seconds: 15));
+          return http.Response(jsonEncode(manifest), 200);
+        }
         return await http.get(
           Uri.parse(manifestUrl).replace(
             queryParameters: {'t': now.toString()},
@@ -529,7 +549,7 @@ class PhoneKUpdateService {
   }
 
   static bool _isReleaseAssetUrl(String value) =>
-      value.startsWith(_releaseAssetPrefix);
+      PhoneKUpdate.isAllowedAssetUrl(value);
 
   static bool _isHexSha256(String value) =>
       RegExp(r'^[0-9a-f]{64}$', caseSensitive: false).hasMatch(value);

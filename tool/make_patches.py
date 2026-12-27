@@ -84,10 +84,29 @@ def build_one(item, new_apk, new_sha, started):
     try:
         if time.monotonic() - started >= BUDGET:
             return None, {"baseVersionCode": base, "reason": "20-minute budget exceeded"}
-        p = run(["curl", "-fL", "--retry", "5", "--retry-delay", "3",
-                 "--retry-all-errors", "-o", str(old), item["apkUrl"]], 900)
-        if p.returncode or not old.exists():
-            return None, {"baseVersionCode": base, "reason": f"download failed (exit {p.returncode})"}
+        private_base = os.environ.get("PHONEK_PRIVATE_STORAGE_URL")
+        service_key = os.environ.get("SUPABASE_SERVICE_ROLE_KEY")
+        downloaded = False
+        if private_base and service_key:
+            from urllib.parse import urlparse
+            parsed = urlparse(item["apkUrl"])
+            parts = [part for part in parsed.path.split("/") if part]
+            if parsed.hostname == "github.com" and "download" in parts:
+                marker = parts.index("download")
+                if len(parts) == marker + 3:
+                    object_path = "/".join(["releases", parts[marker + 1], parts[marker + 2]])
+                    private_url = f"{private_base.rstrip('/')}/{object_path}"
+                    p = run(["curl", "-fL", "--retry", "3", "--retry-all-errors",
+                             "-H", f"apikey: {service_key}",
+                             "-H", f"Authorization: Bearer {service_key}",
+                             "-o", str(old), private_url], 900)
+                    downloaded = p.returncode == 0 and old.exists()
+        if not downloaded:
+            p = run(["curl", "-fL", "--retry", "5", "--retry-delay", "3",
+                     "--retry-all-errors", "-o", str(old), item["apkUrl"]], 900)
+            downloaded = p.returncode == 0 and old.exists()
+        if not downloaded:
+            return None, {"baseVersionCode": base, "reason": "download failed from private Storage and legacy release URL"}
         old_size = old.stat().st_size
         if sha256_file(old) != item["sha256"]:
             return None, {"baseVersionCode": base, "reason": "base APK sha256 mismatch"}
