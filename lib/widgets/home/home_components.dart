@@ -115,7 +115,7 @@ class _PhoneKHomeHeroBannerState extends State<PhoneKHomeHeroBanner> {
                       fontWeight: FontWeight.w900)),
                   const SizedBox(height: 5),
                   Text(slide.$2, maxLines: 2, overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(color: PhoneKColors.surface.withValues(alpha: 0.7), fontSize: 13)),
+                    style: TextStyle(color: PhoneKColors.surface.withValues(alpha: 0.7), fontSize: 13)),
                   const SizedBox(height: 12),
                   FilledButton(
                     onPressed: widget.onShopNow,
