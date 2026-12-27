@@ -5,17 +5,25 @@ import 'package:flutter/material.dart';
 /// Keep visual values centralized here. Feature widgets should consume these
 /// tokens instead of introducing one-off colors, spacing, or radii.
 abstract final class PhoneKColors {
-  static const navy = Color(0xFF142B3A);
-  static const trustBlue = Color(0xFF23617A);
-  static const gold = Color(0xFFD5A928);
+  static const primary = Color(0xFF501ED0);
+  static const bannerNavy = Color(0xFF050625);
+  static const yellow = Color(0xFFE8B438);
+  static const phones = Color(0xFF0090FB);
+  static const accessories = Color(0xFF9445EF);
+  static const shops = Color(0xFF02BD3C);
+  static const auctions = Color(0xFFDC9831);
+  static const price = Color(0xFFF26B2A);
+  static const navy = bannerNavy;
+  static const trustBlue = primary;
+  static const gold = yellow;
 
-  static const background = Color(0xFFF6F7F8);
+  static const background = Color(0xFFF4F4FB);
   static const surface = Color(0xFFFFFFFF);
   static const surfaceMuted = Color(0xFFEEF1F3);
   static const border = Color(0xFFDCE2E6);
 
-  static const textPrimary = Color(0xFF17232D);
-  static const textSecondary = Color(0xFF52616B);
+  static const textPrimary = Color(0xFF15152B);
+  static const textSecondary = Color(0xFF6B6B85);
   static const textMuted = Color(0xFF65737D);
 
   static const success = Color(0xFF21845A);
@@ -56,7 +64,7 @@ abstract final class PhoneKControlSize {
 }
 
 abstract final class PhoneKTypography {
-  static const String fontFamily = 'Arial';
+  static const String fontFamily = 'Cairo';
   static const List<String> fontFamilyFallback = [
     'Noto Sans Arabic',
     'Tahoma',
