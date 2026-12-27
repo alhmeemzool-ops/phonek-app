@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:package_info_plus/package_info_plus.dart';
-import '../screens/wanted_screen.dart';
 import '../screens/accessories_screen.dart';
 import '../screens/repair_directory_screen.dart';
 import '../data/app_state.dart';
@@ -11,7 +10,6 @@ import '../theme/design_tokens.dart';
 import '../widgets/phonek_components.dart';
 import '../widgets/phone_card.dart';
 import '../widgets/home/home_components.dart';
-import '../widgets/listing_form.dart';
 import 'phone_details_screen.dart';
 import 'add_phone_screen.dart';
 import 'favorites_screen.dart';
@@ -31,6 +29,7 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
+  final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
   int _currentIndex = 0;
   String _searchQuery = '';
   String? _selectedCity;
@@ -88,6 +87,7 @@ class _HomeScreenState extends State<HomeScreen> {
     ];
 
     return Scaffold(
+      key: _scaffoldKey,
       drawer: _buildNavigationDrawer(),
       body: SafeArea(child: IndexedStack(index: _currentIndex, children: pages)),
       bottomNavigationBar: BottomNavigationBar(
@@ -134,7 +134,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 child: const Text(
                   'أنت غير متصل',
                   textAlign: TextAlign.center,
-                  style: TextStyle(color: Colors.black, fontWeight: FontWeight.bold),
+                  style: TextStyle(color: PhoneKColors.textPrimary, fontWeight: FontWeight.bold),
                 ),
               ),
             ),
@@ -250,7 +250,7 @@ class _HomeScreenState extends State<HomeScreen> {
     return PhoneKHomeHeader(
       controller: _searchController,
       query: _searchQuery,
-      onMenu: () => Scaffold.of(context).openDrawer(),
+      onMenu: () => _scaffoldKey.currentState?.openDrawer(),
       onChanged: (value) => setState(() => _searchQuery = value),
       onClear: () {
         _searchController.clear();
@@ -312,13 +312,13 @@ class _HomeScreenState extends State<HomeScreen> {
     padding: const EdgeInsets.fromLTRB(16, 14, 16, 2),
     child: Row(children: [
       Expanded(child: Text(title, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900, color: PhoneKColors.textPrimary))),
-      const Spacer(), Text(count, style: TextStyle(fontSize: 11, color: Colors.grey.shade600, fontWeight: FontWeight.w600)),
+      Text(count, style: const TextStyle(fontSize: 11, color: PhoneKColors.textSecondary, fontWeight: FontWeight.w600)),
     ]),
   );
 
   Widget _buildNavigationDrawer() => Drawer(
     child: SafeArea(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      Container(height: 112, alignment: Alignment.center, decoration: const BoxDecoration(gradient: LinearGradient(colors: [Color(0xFF5420CA), Color(0xFF4212A8)])), child: const Text('PhoneK', style: TextStyle(color: Colors.white, fontSize: 25, fontWeight: FontWeight.w900))),
+      Container(height: 112, alignment: Alignment.center, color: PhoneKColors.primary, child: const Text('PhoneK', style: TextStyle(color: PhoneKColors.surface, fontSize: 25, fontWeight: FontWeight.w900))),
       _drawerItem(Icons.home_rounded, 'الرئيسية', () => setState(() => _currentIndex = 0)),
       _drawerItem(Icons.favorite_rounded, 'المفضلة', () => setState(() => _currentIndex = 1)),
       _drawerItem(Icons.add_circle_rounded, 'إضافة هاتف', () => setState(() => _currentIndex = 2)),
