@@ -6,3 +6,6 @@ verify_jwt = true
 
 [functions.process-push-notification-queue]
 verify_jwt = true
+
+[functions.phonek-owner-update]
+verify_jwt = true
