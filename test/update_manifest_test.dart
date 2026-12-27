@@ -113,4 +113,23 @@ void main() {
     expect(update.patches, isEmpty);
     expect(choosePhoneKUpdatePatch(update, 84), isNull);
   });
+  test('private signed Storage URLs are accepted only for the owner bucket', () {
+    const signed =
+        'https://hnuzqjotgmdgqjpbrqlb.supabase.co/storage/v1/object/sign/phonek-owner-updates/releases/quick-v1.0.111/patch-from-110.bin?token=abc123';
+    expect(PhoneKUpdate.isAllowedAssetUrl(signed), isTrue);
+    expect(
+      PhoneKUpdate.isAllowedAssetUrl(
+        'https://evil.example/storage/v1/object/sign/phonek-owner-updates/file.bin?token=abc',
+      ),
+      isFalse,
+    );
+    expect(
+      PhoneKUpdate.isAllowedAssetUrl(
+        'https://hnuzqjotgmdgqjpbrqlb.supabase.co/storage/v1/object/public/phonek-owner-updates/file.bin',
+      ),
+      isFalse,
+    );
+  });
+
 }
+
