@@ -22,9 +22,9 @@ class AppTheme {
 
   static ThemeData _buildLightTheme() {
     const scheme = ColorScheme.light(
-      primary: PhoneKColors.primary,
+      primary: PhoneKColors.navy,
       onPrimary: Colors.white,
-      secondary: PhoneKColors.primary,
+      secondary: PhoneKColors.trustBlue,
       onSecondary: Colors.white,
       tertiary: PhoneKColors.gold,
       surface: PhoneKColors.surface,
@@ -41,7 +41,7 @@ class AppTheme {
       primaryText: PhoneKColors.textPrimary,
       secondaryText: PhoneKColors.textSecondary,
       borderColor: PhoneKColors.border,
-      selectedNavigation: PhoneKColors.primary,
+      selectedNavigation: PhoneKColors.navy,
       unselectedNavigation: PhoneKColors.textMuted,
       buttonForeground: Colors.white,
     );
