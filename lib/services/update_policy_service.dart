@@ -17,8 +17,6 @@ class PhoneKUpdatePolicyService {
       'https://raw.githubusercontent.com/alhmeemzool-ops/phonek-app/main/update.json';
   static const String ownerManifestUrl = 'phonek-owner-update';
 
-  static Future<String> currentOwnerDeviceId() => _deviceId();
-
   static Future<Map<String, dynamic>> fetchOwnerUpdateManifest() async {
     final response = await Supabase.instance.client.functions.invoke(
       'phonek-owner-update',
@@ -29,6 +27,7 @@ class PhoneKUpdatePolicyService {
     }
     return Map<String, dynamic>.from(response.data as Map);
   }
+
   static const String _deviceIdKey = 'phonek_update_device_id';
 
   static Future<String> _deviceId() async {
