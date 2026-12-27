@@ -3,6 +3,12 @@ name: Quick Android APK
 # The manifest commit made by this workflow is excluded to prevent build loops.
 on:
   workflow_dispatch:
+    inputs:
+      build_patches:
+        description: 'Build optional incremental patches (slower; default is fastest full-APK update)'
+        required: false
+        type: boolean
+        default: false
   push:
     branches:
       - main
@@ -19,8 +25,6 @@ concurrency:
 jobs:
   build-apk:
     runs-on: ubuntu-latest
-    env:
-      SKIP_PATCHES: 'false'
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -211,53 +215,43 @@ jobs:
           echo "$update_mode" > update-distribution-mode.txt
 
       - name: Run incremental update tests
-        if: env.SKIP_PATCHES != 'true'
         shell: bash
         run: |
           python3 -m unittest tool/test_make_patches.py
           flutter test test/update_manifest_test.dart
 
+      - name: Initialize full-APK update manifest data
+        run: echo '{"patches":[],"skipped":[{"reason":"Fast mode: incremental patch generation disabled"}]}' > patch-results.json
+
       - name: Build candidate incremental patches
-        if: env.SKIP_PATCHES != 'true'
+        if: inputs.build_patches == true
         continue-on-error: true
         timeout-minutes: 25
         env:
           # Keep direct patches for the two latest published bases so users
           # who skipped one Quick release can still update without full APK.
-          PHONEK_MAX_PATCH_BASES: 2
+          PHONEK_MAX_PATCH_BASES: 1
+          PHONEK_PATCH_BUDGET_SECONDS: 300
         run: |
           python3 tool/make_patches.py build --manifest latest-update.json --new-apk build/app/outputs/flutter-apk/app-release.apk --new-version-code "${{ steps.version.outputs.version_code }}" --output patch-results.json
 
-      - name: Require a valid lightweight incremental patch
+      - name: Validate optional incremental patch
+        if: inputs.build_patches == true
         shell: bash
         run: |
-          if [ ! -s patch-results.json ]; then
-            echo "No patch result was produced; refusing to publish a full-APK-only update."
-            exit 1
-          fi
-          apk_bytes=$(stat -c '%s' build/app/outputs/flutter-apk/app-release.apk)
           python3 - <<'PY'
-          import json, os
+          import json
           from pathlib import Path
-          data = json.loads(Path("patch-results.json").read_text())
-          patches = data.get("patches", [])
-          if not patches:
-              print("Patch builder produced no compatible incremental patch.")
-              print(json.dumps(data.get("skipped", []), ensure_ascii=False))
-              raise SystemExit("Refusing to publish because this would force users to download the full APK.")
-          apk_size = Path("build/app/outputs/flutter-apk/app-release.apk").stat().st_size
-          valid = []
+          data=json.loads(Path("patch-results.json").read_text())
+          apk_size=Path("build/app/outputs/flutter-apk/app-release.apk").stat().st_size
+          patches=data.get("patches", [])
           for patch in patches:
-              path = Path(patch["file"])
-              if not path.is_file():
-                  raise SystemExit(f"Patch file missing: {path}")
-              size = path.stat().st_size
-              if size >= apk_size:
-                  raise SystemExit(f"Patch is not smaller than full APK: {path} ({size} >= {apk_size})")
-              if size > 5 * 1024 * 1024:
-                  raise SystemExit(f"Patch exceeds 5 MiB safety limit: {path} ({size} bytes)")
-              valid.append({"file": str(path), "size": size, "baseVersionCode": patch.get("baseVersionCode")})
-          print(f"Validated {len(valid)} lightweight patch(es): {valid}")
+              path=Path(patch["file"])
+              if not path.is_file(): raise SystemExit(f"Patch file missing: {path}")
+              size=path.stat().st_size
+              if size >= apk_size: raise SystemExit(f"Patch is not smaller than APK: {path}")
+              if size > 5*1024*1024: raise SystemExit(f"Patch exceeds 5 MiB: {path}")
+          print(f"Validated {len(patches)} patch(es). Full APK remains available as fallback.")
           PY
 
       - name: Publish versioned Quick Release
@@ -320,11 +314,8 @@ jobs:
               except Exception as exc:
                   print(f"Dropping {filename}: verification failed: {exc}")
                   subprocess.run(["gh","release","delete-asset",tag,filename,"--yes"],check=False)
-          if not kept:
-              raise SystemExit(
-                  "Every published patch failed post-upload verification. "
-                  "Refusing to publish a manifest without a valid lightweight patch."
-              )
+          if data.get("patches") and not kept:
+              raise SystemExit("Every generated patch failed post-upload verification.")
           data["patches"]=kept
           path.write_text(json.dumps(data,ensure_ascii=False,indent=2)+"\n")
           PY
