@@ -1,3 +1,4 @@
+// Reusable, data-backed home screen presentation widgets.
 import 'package:flutter/material.dart';
 import '../../models/phone_model.dart';
 import '../../theme/design_tokens.dart';
