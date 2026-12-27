@@ -31,7 +31,7 @@ class PhoneKHomeHeader extends StatelessWidget {
           icon: const Icon(Icons.menu_rounded, color: Colors.white)),
         const Spacer(),
         RichText(text: const TextSpan(
-          style: TextStyle(color: Colors.white, fontSize: 25,
+          style: TextStyle(color: PhoneKColors.surface, fontSize: 25,
             fontWeight: FontWeight.w900, letterSpacing: -0.6),
           children: [
             TextSpan(text: 'Phone'),
@@ -51,11 +51,10 @@ class PhoneKHomeHeader extends StatelessWidget {
           hintText: 'ابحث عن هاتف...',
           filled: true,
           fillColor: PhoneKColors.surface,
-          prefixIcon: const Icon(Icons.search_rounded, color: PhoneKColors.primary),
           suffixIcon: query.isNotEmpty ? IconButton(
             tooltip: 'مسح البحث', onPressed: onClear,
             icon: const Icon(Icons.close_rounded, size: 18),
-          ) : null,
+          ) : const Icon(Icons.search_rounded, color: PhoneKColors.primary),
           contentPadding: const EdgeInsets.symmetric(
             horizontal: PhoneKSpacing.lg, vertical: PhoneKSpacing.md),
           border: OutlineInputBorder(
@@ -91,7 +90,7 @@ class _PhoneKHomeHeroBannerState extends State<PhoneKHomeHeroBanner> {
 
   @override
   Widget build(BuildContext context) => Container(
-    height: 174,
+    height: 174 * MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 2.0),
     margin: const EdgeInsets.fromLTRB(12, 14, 12, 8),
     clipBehavior: Clip.antiAlias,
     decoration: BoxDecoration(
@@ -112,11 +111,11 @@ class _PhoneKHomeHeroBannerState extends State<PhoneKHomeHeroBanner> {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Text(slide.$1, maxLines: 1, overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(color: Colors.white, fontSize: 19,
+                    style: const TextStyle(color: PhoneKColors.surface, fontSize: 19,
                       fontWeight: FontWeight.w900)),
                   const SizedBox(height: 5),
                   Text(slide.$2, maxLines: 2, overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(color: Colors.white70, fontSize: 13)),
+                    style: const TextStyle(color: PhoneKColors.surface.withValues(alpha: 0.7), fontSize: 13)),
                   const SizedBox(height: 12),
                   FilledButton(
                     onPressed: widget.onShopNow,
@@ -145,7 +144,7 @@ class _PhoneKHomeHeroBannerState extends State<PhoneKHomeHeroBanner> {
           width: _page == index ? 9 : 7,
           height: _page == index ? 9 : 7,
           decoration: BoxDecoration(
-            color: _page == index ? PhoneKColors.yellow : Colors.white70,
+            color: _page == index ? PhoneKColors.yellow : PhoneKColors.surface.withValues(alpha: 0.7),
             shape: BoxShape.circle),
         )),
       )),
@@ -205,7 +204,9 @@ class PhoneKHomeListingCard extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
-        child: SizedBox(height: 132, child: Row(children: [
+        child: SizedBox(
+          height: 132 * MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 2.0),
+          child: Row(children: [
           SizedBox(width: 116, child: Stack(fit: StackFit.expand, children: [
             ColoredBox(
               color: PhoneKColors.surfaceMuted,
