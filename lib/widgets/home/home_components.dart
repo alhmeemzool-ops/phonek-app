@@ -28,7 +28,7 @@ class PhoneKHomeHeader extends StatelessWidget {
     child: Column(children: [
       Row(children: [
         IconButton(tooltip: 'القائمة', onPressed: onMenu,
-          icon: const Icon(Icons.menu_rounded, color: Colors.white)),
+          icon: const Icon(Icons.menu_rounded, color: PhoneKColors.surface)),
         const Spacer(),
         RichText(text: const TextSpan(
           style: TextStyle(color: PhoneKColors.surface, fontSize: 25,
@@ -40,7 +40,7 @@ class PhoneKHomeHeader extends StatelessWidget {
         )),
         const Spacer(),
         IconButton(tooltip: 'الإشعارات غير متاحة حالياً', onPressed: null,
-          icon: const Icon(Icons.notifications_none_rounded, color: Colors.white)),
+          icon: const Icon(Icons.notifications_none_rounded, color: PhoneKColors.surface)),
       ]),
       const SizedBox(height: PhoneKSpacing.sm),
       TextField(
@@ -131,7 +131,7 @@ class _PhoneKHomeHeroBannerState extends State<PhoneKHomeHeroBanner> {
               )),
               const SizedBox(width: 8),
               const SizedBox(width: 112, child: Icon(Icons.phone_iphone_rounded,
-                size: 92, color: Colors.white)),
+                size: 92, color: PhoneKColors.surface)),
             ]),
           );
         },
@@ -174,7 +174,7 @@ class PhoneKHomeCategory extends StatelessWidget {
             width: 58, height: 58,
             decoration: BoxDecoration(color: color,
               borderRadius: BorderRadius.circular(16)),
-            child: Icon(icon, color: Colors.white, size: 27),
+            child: Icon(icon, color: PhoneKColors.surface, size: 27),
           ),
           const SizedBox(height: 6),
           FittedBox(fit: BoxFit.scaleDown, child: Text(label, maxLines: 1,
@@ -222,7 +222,7 @@ class PhoneKHomeListingCard extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
               decoration: BoxDecoration(color: PhoneKColors.accessories,
                 borderRadius: BorderRadius.circular(20)),
-              child: const Text('جديد', style: TextStyle(color: Colors.white,
+              child: const Text('جديد', style: TextStyle(color: PhoneKColors.surface,
                 fontSize: 10, fontWeight: FontWeight.w800)),
             )),
             Positioned(top: 0, left: 0, child: IconButton(
