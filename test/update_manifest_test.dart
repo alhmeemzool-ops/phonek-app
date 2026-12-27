@@ -113,4 +113,18 @@ void main() {
     expect(update.patches, isEmpty);
     expect(choosePhoneKUpdatePatch(update, 84), isNull);
   });
+  test('full APK update remains available when no patch is published', () {
+    final update = PhoneKUpdate.fromJson({
+      'versionCode': 86,
+      'versionName': '1.0.86',
+      'apkUrl': '${prefix}quick-v1.0.86/app-release.apk',
+      'sha256': 'd' * 64,
+      'patches': [],
+    });
+    expect(update.versionCode, 86);
+    expect(update.patchForBuild(85), isNull);
+    expect(update.apkUrl, contains('app-release.apk'));
+    expect(update.sha256, 'd' * 64);
+  });
+
 }
