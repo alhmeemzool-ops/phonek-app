@@ -16,13 +16,14 @@ function releaseAssetPath(value: unknown): string | null {
   if (typeof value !== "string") return null;
   try {
     const url = new URL(value);
-    if (url.hostname !== "github.com" || url.pathname.includes("..")) return null;
-    const parts = url.pathname.split("/").filter(Boolean);
-    const marker = parts.indexOf("download");
-    if (marker < 0 || parts.length !== marker + 3) return null;
-    const tag = parts[marker + 1];
-    const file = parts[marker + 2];
-    if (!/^[A-Za-z0-9._-]{1,100}$/.test(tag) || !/^[A-Za-z0-9._-]{1,160}$/.test(file)) return null;
+    const prefix = "/alhmeemzool-ops/phonek-app/releases/download/";
+    if (url.protocol !== "https:" || url.hostname !== "github.com" ||
+        !url.pathname.startsWith(prefix) || url.search || url.hash) return null;
+    const parts = url.pathname.slice(prefix.length).split("/");
+    if (parts.length !== 2) return null;
+    const [tag, file] = parts;
+    if (!/^[A-Za-z0-9._-]{1,100}$/.test(tag) ||
+        !/^[A-Za-z0-9._-]{1,160}$/.test(file)) return null;
     return `releases/${tag}/${file}`;
   } catch {
     return null;
