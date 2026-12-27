@@ -33,7 +33,7 @@ permissions:
 
 concurrency:
   group: phonek-device-matrix-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   flutter-unit-tests:
@@ -45,6 +45,13 @@ jobs:
         with:
           flutter-version: '3.47.2'
           cache: true
+      - name: Cache Pub packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.pub-cache
+          key: phonek-matrix-pub-${{ runner.os }}-${{ hashFiles('pubspec.lock') }}
+          restore-keys: |
+            phonek-matrix-pub-${{ runner.os }}-
       - name: Install dependencies
         run: flutter pub get
       - name: Analyze
@@ -53,6 +60,7 @@ jobs:
         run: flutter test --no-pub
 
   build-debug-apk:
+    if: github.event_name == 'workflow_dispatch' || github.event_name == 'pull_request'
     name: Build one debug APK for the emulator matrix
     runs-on: ubuntu-latest
     steps:
@@ -66,6 +74,13 @@ jobs:
         with:
           flutter-version: '3.47.2'
           cache: true
+      - name: Cache Pub packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.pub-cache
+          key: phonek-matrix-pub-${{ runner.os }}-${{ hashFiles('pubspec.lock') }}
+          restore-keys: |
+            phonek-matrix-pub-${{ runner.os }}-
       - name: Install Flutter dependencies
         run: flutter pub get
       - name: Build debug APK once (retry transient Maven failures)
@@ -91,6 +106,7 @@ jobs:
           retention-days: 1
 
   emulator-smoke:
+    if: github.event_name == 'workflow_dispatch' || github.event_name == 'pull_request'
     needs: build-debug-apk
     name: Android emulator smoke (${{ matrix.device }})
     runs-on: ubuntu-24.04
