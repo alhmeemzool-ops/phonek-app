@@ -13,7 +13,7 @@ abstract final class PhoneKColors {
   static const shops = Color(0xFF02BD3C);
   static const auctions = Color(0xFFDC9831);
   static const price = Color(0xFFF26B2A);
-  static const navy = bannerNavy;
+  static const navy = primary;
   static const trustBlue = primary;
   static const gold = yellow;
 
