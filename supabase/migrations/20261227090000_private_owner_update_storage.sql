@@ -6,7 +6,7 @@ values (
   'phonek-owner-updates',
   'phonek-owner-updates',
   false,
-  104857600,
+  52428800,
   array['application/json', 'application/vnd.android.package-archive', 'application/octet-stream']
 )
 on conflict (id) do update
