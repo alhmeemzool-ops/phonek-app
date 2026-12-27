@@ -12,7 +12,7 @@ import time
 from pathlib import Path
 
 PREFIX = "https://github.com/alhmeemzool-ops/phonek-app/releases/download/"
-BUDGET = 20 * 60
+BUDGET = max(60, int(os.environ.get("PHONEK_PATCH_BUDGET_SECONDS", "1200")))
 
 
 def sha256_file(path):
