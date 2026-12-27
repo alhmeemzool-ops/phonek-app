@@ -8,7 +8,7 @@ on:
         description: 'Build optional incremental patches (slower; default is fastest full-APK update)'
         required: false
         type: boolean
-        default: false
+        default: true
   push:
     branches:
       - main
@@ -224,13 +224,13 @@ jobs:
         run: echo '{"patches":[],"skipped":[{"reason":"Fast mode: incremental patch generation disabled"}]}' > patch-results.json
 
       - name: Build candidate incremental patches
-        if: inputs.build_patches == true
+        if: inputs.build_patches == true || github.event_name == 'push'
         continue-on-error: true
         timeout-minutes: 25
         env:
           # Keep direct patches for the two latest published bases so users
           # who skipped one Quick release can still update without full APK.
-          PHONEK_MAX_PATCH_BASES: 1
+          PHONEK_MAX_PATCH_BASES: 2
           PHONEK_PATCH_BUDGET_SECONDS: 300
         run: |
           python3 tool/make_patches.py build --manifest latest-update.json --new-apk build/app/outputs/flutter-apk/app-release.apk --new-version-code "${{ steps.version.outputs.version_code }}" --output patch-results.json
@@ -251,6 +251,8 @@ jobs:
               size=path.stat().st_size
               if size >= apk_size: raise SystemExit(f"Patch is not smaller than APK: {path}")
               if size > 5*1024*1024: raise SystemExit(f"Patch exceeds 5 MiB: {path}")
+          if not patches:
+              raise SystemExit("Patch mode was requested, but no verified patch was produced; refusing to publish an update that older app versions cannot apply.")
           print(f"Validated {len(patches)} patch(es). Full APK remains available as fallback.")
           PY
 
