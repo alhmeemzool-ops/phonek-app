@@ -462,52 +462,26 @@ class PhoneKUpdateService {
         return const PhoneKUpdateCheckResult.upToDate();
       }
 
-      // Do not advertise an update that cannot be applied as a lightweight
-      // patch. This catches unsupported base versions and non-identical APKs
-      // before the user starts a download; the full APK is never a fallback.
+      // Prefer a verified lightweight patch when one matches this build.
+      // If none exists (or the installed base is unavailable), the installer
+      // safely falls back to the full APK after verifying its SHA-256.
       final patch = update.patchForBuild(currentBuildNumber);
       if (patch == null) {
-        const reason = 'manifest has no patch for installed build';
-        debugPrint('PhoneK update check blocked: $reason ($currentBuildNumber).');
-        return const PhoneKUpdateCheckResult.failed(PhoneKUpdateException(
-          'patch_unavailable',
-          userMessage: 'لا يتوفر تحديث خفيف متوافق مع نسختك الحالية. لن يتم تنزيل التطبيق كاملاً. يلزم تجهيز تحديث خفيف لهذه النسخة.',
-          detail: reason,
-        ));
-      }
-
-      final installedPath = await _installedApkPath();
-      if (installedPath == null || installedPath.isEmpty) {
-        const reason = 'installed base APK path is unavailable (possibly a split APK install)';
-        debugPrint('PhoneK update check blocked: $reason.');
-        return const PhoneKUpdateCheckResult.failed(PhoneKUpdateException(
-          'patch_base_unavailable',
-          userMessage: 'تعذر الوصول إلى ملف النسخة المثبتة لإنشاء التحديث الخفيف. لم يتم تنزيل التطبيق كاملاً.',
-          detail: reason,
-        ));
-      }
-
-      final installedApk = File(installedPath);
-      if (!await installedApk.exists()) {
-        const reason = 'installed base APK file does not exist';
-        debugPrint('PhoneK update check blocked: $reason.');
-        return const PhoneKUpdateCheckResult.failed(PhoneKUpdateException(
-          'patch_base_unavailable',
-          userMessage: 'تعذر العثور على ملف النسخة المثبتة لإنشاء التحديث الخفيف. لم يتم تنزيل التطبيق كاملاً.',
-          detail: reason,
-        ));
-      }
-
-      if (patch.baseSha256 != null) {
-        final installedSha = await _sha256File(installedApk);
-        if (installedSha.toLowerCase() != patch.baseSha256) {
-          const reason = 'installed base APK SHA-256 does not match published patch base';
-          debugPrint('PhoneK update check blocked: $reason.');
-          return const PhoneKUpdateCheckResult.failed(PhoneKUpdateException(
-            'patch_base_mismatch',
-            userMessage: 'ملف النسخة المثبتة لا يطابق أساس التحديث الخفيف المنشور. لم يتم تنزيل التطبيق كاملاً؛ يلزم تجهيز تحديث متوافق مع نسختك.',
-            detail: reason,
-          ));
+        debugPrint('PhoneK update: no compatible patch; full APK fallback is available.');
+      } else {
+        final installedPath = await _installedApkPath();
+        if (installedPath == null || installedPath.isEmpty) {
+          debugPrint('PhoneK update: installed base unavailable; full APK fallback will be used.');
+        } else {
+          final installedApk = File(installedPath);
+          if (!await installedApk.exists()) {
+            debugPrint('PhoneK update: installed base file missing; full APK fallback will be used.');
+          } else if (patch.baseSha256 != null) {
+            final installedSha = await _sha256File(installedApk);
+            if (installedSha.toLowerCase() != patch.baseSha256) {
+              debugPrint('PhoneK update: patch base checksum mismatch; full APK fallback will be used.');
+            }
+          }
         }
       }
 
@@ -568,18 +542,25 @@ class PhoneKUpdateService {
         onPhase: onPhase,
       );
       if (!builtFromPatch) {
-        // Never download the full APK through the in-app updater. If the
-        // patch is missing or fails validation, stop safely and keep the
-        // currently installed app untouched.
-        debugPrint(
-          'PhoneK update stopped: no valid lightweight patch for this installed build; full APK download is disabled.',
-        );
+        debugPrint('PhoneK update: downloading full APK fallback.');
         await file.delete().catchError((_) => file);
         await partialApk.delete().catchError((_) => partialApk);
-        throw const PhoneKUpdateException(
-          'patch_required',
-          userMessage: 'لا يتوفر تحديث خفيف صالح لهذه النسخة حالياً. لم يتم تنزيل ملف التطبيق الكامل. حاول مرة أخرى لاحقاً بعد تجهيز التحديث الخفيف.',
+        onPhase?.call(PhoneKUpdatePhase.downloadingApk);
+        await _downloadWithResume(
+          Uri.parse(update.apkUrl),
+          file,
+          onProgress: onProgress,
         );
+        onPhase?.call(PhoneKUpdatePhase.verifying);
+        final downloadedSha256 = await _sha256File(file);
+        if (downloadedSha256 != update.sha256.toLowerCase()) {
+          await file.delete().catchError((_) => file);
+          throw const PhoneKUpdateException(
+            'apk_checksum',
+            userMessage: 'فشل التحقق من سلامة ملف التحديث. لم يتم تثبيته؛ أعد المحاولة.',
+          );
+        }
+        onProgress?.call(1.0);
       }
 
       onPhase?.call(PhoneKUpdatePhase.installing);
