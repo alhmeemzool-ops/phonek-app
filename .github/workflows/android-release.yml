@@ -290,7 +290,7 @@ jobs:
 
       - name: Upload APK artifact
         if: steps.guard.outputs.skip != 'true'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: phonek-apk-${{ steps.version.outputs.version_name }}-arm
           path: build/app/outputs/flutter-apk/app-release.apk
