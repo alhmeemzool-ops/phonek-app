@@ -80,7 +80,7 @@ class PhoneKUpdate {
         rawLegacyUrl.isNotEmpty &&
         rawLegacySha is String &&
         rawLegacyBase is num &&
-        _isReleaseAssetUrlValue(rawLegacyUrl) &&
+        isAllowedAssetUrl(rawLegacyUrl) &&
         _isHexSha256Value(rawLegacySha)) {
       legacyUrl = rawLegacyUrl;
       legacySha = rawLegacySha.toLowerCase();
@@ -111,7 +111,7 @@ class PhoneKUpdate {
             (size != null && size is! num) ||
             base.toInt() < 0 ||
             !_isHexSha256Value(baseSha) ||
-            !_isReleaseAssetUrlValue(url) ||
+            !isAllowedAssetUrl(url) ||
             !_isHexSha256Value(patchSha) ||
             (size is num && size < 0)) {
           debugPrint('PhoneK update: ignoring malformed patch entry: $raw');
@@ -149,7 +149,7 @@ class PhoneKUpdate {
     );
   }
 
-  static bool _isReleaseAssetUrlValue(String value) {
+  static bool isAllowedAssetUrl(String value) {
     if (value.startsWith(_releaseAssetPrefix)) return true;
     final uri = Uri.tryParse(value);
     return uri != null &&
@@ -542,7 +542,7 @@ class PhoneKUpdateService {
   }
 
   static bool _isReleaseAssetUrl(String value) =>
-      PhoneKUpdate._isReleaseAssetUrlValue(value);
+      PhoneKUpdate.isAllowedAssetUrl(value);
 
   static bool _isHexSha256(String value) =>
       RegExp(r'^[0-9a-f]{64}$', caseSensitive: false).hasMatch(value);
