@@ -129,6 +129,24 @@ void main() {
       ),
       isFalse,
     );
+    expect(
+      PhoneKUpdate.isAllowedAssetUrl(
+        'https://hnuzqjotgmdgqjpbrqlb.supabase.co:8443/storage/v1/object/sign/phonek-owner-updates/file.bin?token=abc',
+      ),
+      isFalse,
+    );
+    expect(
+      PhoneKUpdate.isAllowedAssetUrl(
+        'https://user@hnuzqjotgmdgqjpbrqlb.supabase.co/storage/v1/object/sign/phonek-owner-updates/file.bin?token=abc',
+      ),
+      isFalse,
+    );
+    expect(
+      PhoneKUpdate.isAllowedAssetUrl(
+        'https://hnuzqjotgmdgqjpbrqlb.supabase.co/storage/v1/object/sign/phonek-owner-updates/file.bin?token=',
+      ),
+      isFalse,
+    );
   });
 
 }
