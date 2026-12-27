@@ -50,6 +50,11 @@ flutter_launcher_icons:
 
 flutter:
   uses-material-design: true
+  fonts:
+    - family: Cairo
+      fonts:
+        - asset: assets/fonts/Cairo.ttf
+          weight: 400
   assets:
     - assets/badges/
     - assets/icon/phonek_logo_mark.png
