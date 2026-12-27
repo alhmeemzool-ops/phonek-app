@@ -40,7 +40,7 @@ jobs:
     name: Flutter tests (API-independent)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: '3.47.2'
@@ -64,7 +64,7 @@ jobs:
     name: Build one debug APK for the emulator matrix
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -126,7 +126,7 @@ jobs:
             profile: pixel
     steps:
       - name: Checkout smoke-test script
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
       - name: Download shared debug APK
         uses: actions/download-artifact@v4
         with:
@@ -177,7 +177,7 @@ jobs:
           --health-retries 10
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Install PostgreSQL client
         run: |
