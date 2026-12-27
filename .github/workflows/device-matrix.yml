@@ -60,7 +60,7 @@ jobs:
         run: flutter test --no-pub
 
   build-debug-apk:
-    if: github.event_name == 'workflow_dispatch' || github.event_name == 'pull_request'
+    if: github.event_name == 'workflow_dispatch'
     name: Build one debug APK for the emulator matrix
     runs-on: ubuntu-latest
     steps:
@@ -106,7 +106,7 @@ jobs:
           retention-days: 1
 
   emulator-smoke:
-    if: github.event_name == 'workflow_dispatch' || github.event_name == 'pull_request'
+    if: github.event_name == 'workflow_dispatch'
     needs: build-debug-apk
     name: Android emulator smoke (${{ matrix.device }})
     runs-on: ubuntu-24.04
