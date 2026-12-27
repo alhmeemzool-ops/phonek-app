@@ -210,6 +210,10 @@ jobs:
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           OWNER_BOOTSTRAP: ${{ github.event.inputs.owner_bootstrap || 'false' }}
         run: |
+          if [ "$GITHUB_REF" != "refs/heads/main" ]; then
+            echo "Quick APK releases must run from main."
+            exit 1
+          fi
           git fetch origin main
           git show origin/main:update.json > latest-public-update.json || cp update.json latest-public-update.json
           if git show origin/main:owner-update.json > latest-owner-update.json 2>/dev/null; then
@@ -245,6 +249,10 @@ jobs:
           PY
           )
           if [ "$update_mode" != "public" ]; then update_mode="private"; fi
+          if [ "$OWNER_BOOTSTRAP" = "true" ] && [ "$update_mode" != "private" ]; then
+            echo "owner_bootstrap is only allowed while app_update_policy.mode is private."
+            exit 1
+          fi
           echo "PhoneK update distribution mode: $update_mode"
           echo "$update_mode" > update-distribution-mode.txt
           echo "mode=$update_mode" >> "$GITHUB_OUTPUT"
