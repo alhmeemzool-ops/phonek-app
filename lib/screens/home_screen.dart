@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import '../screens/wanted_screen.dart';
+import '../screens/accessories_screen.dart';
 import '../screens/repair_directory_screen.dart';
 import '../data/app_state.dart';
 import '../data/catalog_data.dart' as catalog;
@@ -9,6 +10,7 @@ import '../models/phone_model.dart';
 import '../theme/design_tokens.dart';
 import '../widgets/phonek_components.dart';
 import '../widgets/phone_card.dart';
+import '../widgets/home/home_components.dart';
 import '../widgets/listing_form.dart';
 import 'phone_details_screen.dart';
 import 'add_phone_screen.dart';
@@ -105,9 +107,6 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget _buildHomeBody() {
     final appState = context.watch<AppState>();
     final listings = _filteredListings(appState.listings);
-    final screenWidth = MediaQuery.sizeOf(context).width;
-    final gridColumns = PhoneKBreakpoints.listingColumns(screenWidth);
-    final gridAspectRatio = screenWidth >= PhoneKBreakpoints.tablet ? PhoneKGridMetrics.homeWideAspectRatio : PhoneKGridMetrics.homeMobileAspectRatio;
 
     return RefreshIndicator(
       color: Theme.of(context).colorScheme.primary,
@@ -115,10 +114,34 @@ class _HomeScreenState extends State<HomeScreen> {
       child: CustomScrollView(
         slivers: [
           SliverToBoxAdapter(child: _buildTopHeader()),
-          SliverToBoxAdapter(child: _buildHeroBanner(listings)),
-          if(appState.isOffline) SliverToBoxAdapter(child: Container(padding:const EdgeInsets.all(10),color:PhoneKColors.warning,child:const Text('أنت غير متصل',textAlign:TextAlign.center,style:TextStyle(color:Colors.black,fontWeight:FontWeight.bold)))),
+          SliverToBoxAdapter(
+            child: PhoneKHomeHeroBanner(
+              onShopNow: () {
+                _searchController.clear();
+                setState(() {
+                  _searchQuery = '';
+                  _selectedBrand = null;
+                  _selectedCity = null;
+                });
+              },
+            ),
+          ),
+          if (appState.isOffline)
+            SliverToBoxAdapter(
+              child: Container(
+                padding: const EdgeInsets.all(10),
+                color: PhoneKColors.warning,
+                child: const Text(
+                  'أنت غير متصل',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: Colors.black, fontWeight: FontWeight.bold),
+                ),
+              ),
+            ),
           SliverToBoxAdapter(child: _buildShortcuts(context)),
-          SliverToBoxAdapter(child: _buildSectionHeading('🔥 أحدث الإعلانات', '${listings.length} إعلان')),
+          SliverToBoxAdapter(
+            child: _buildSectionHeading('🔥 أحدث الإعلانات', '${listings.length} إعلان'),
+          ),
           SliverToBoxAdapter(child: _buildBrandChips()),
           if (appState.isOffline && appState.recentOfflineListings.isNotEmpty)
             SliverToBoxAdapter(
@@ -127,7 +150,8 @@ class _HomeScreenState extends State<HomeScreen> {
                 children: [
                   const Padding(
                     padding: EdgeInsets.fromLTRB(12, 12, 12, 4),
-                    child: Text('آخر ما شاهدته', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                    child: Text('آخر ما شاهدته',
+                      style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
                   ),
                   SizedBox(
                     height: 230,
@@ -144,7 +168,8 @@ class _HomeScreenState extends State<HomeScreen> {
                               listing: item,
                               onTap: () => Navigator.push(
                                 context,
-                                MaterialPageRoute(builder: (_) => PhoneDetailsScreen(listing: item)),
+                                MaterialPageRoute(
+                                  builder: (_) => PhoneDetailsScreen(listing: item)),
                               ),
                             ),
                           ),
@@ -158,7 +183,10 @@ class _HomeScreenState extends State<HomeScreen> {
           if (appState.isLoadingListings && listings.isEmpty)
             SliverFillRemaining(
               hasScrollBody: false,
-              child: Center(child: CircularProgressIndicator(color: Theme.of(context).colorScheme.primary)),
+              child: Center(
+                child: CircularProgressIndicator(
+                  color: Theme.of(context).colorScheme.primary),
+              ),
             )
           else if (appState.listingsError != null && listings.isEmpty)
             SliverFillRemaining(
@@ -175,30 +203,21 @@ class _HomeScreenState extends State<HomeScreen> {
             )
           else
             SliverPadding(
-              padding: const EdgeInsets.fromLTRB(
-                PhoneKSpacing.md,
-                PhoneKSpacing.sm,
-                PhoneKSpacing.md,
-                PhoneKSpacing.lg,
-              ),
-              sliver: SliverGrid(
-                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: gridColumns,
-                  mainAxisSpacing: PhoneKSpacing.md,
-                  crossAxisSpacing: PhoneKSpacing.md,
-                  childAspectRatio: gridAspectRatio,
-                ),
+              padding: const EdgeInsets.fromLTRB(12, 8, 12, 18),
+              sliver: SliverList(
                 delegate: SliverChildBuilderDelegate(
                   (context, index) {
                     final phone = listings[index];
-                    return PhoneCard(
-                      listing: phone,
-                      isFavorite: appState.isFavorite(phone.id),
-                      onFavoriteToggle: () => appState.toggleFavorite(phone.id),
-                      onTap: () => Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => PhoneDetailsScreen(listing: phone),
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 10),
+                      child: PhoneKHomeListingCard(
+                        listing: phone,
+                        isFavorite: appState.isFavorite(phone.id),
+                        onFavoriteToggle: () => appState.toggleFavorite(phone.id),
+                        onTap: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => PhoneDetailsScreen(listing: phone)),
                         ),
                       ),
                     );
@@ -228,89 +247,71 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Widget _buildTopHeader() {
-    return Container(
-      padding: const EdgeInsets.fromLTRB(14, 8, 14, 16),
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [Color(0xFF5420CA), Color(0xFF4212A8)]),
-        borderRadius: BorderRadius.vertical(bottom: Radius.circular(22)),
-      ),
-      child: Column(children: [
-        Row(children: [
-          Builder(builder: (ctx) => IconButton(tooltip: 'القائمة', onPressed: () => Scaffold.of(ctx).openDrawer(), icon: const Icon(Icons.menu_rounded, color: Colors.white))),
-          const Spacer(),
-          const Text('PhoneK', style: TextStyle(color: Colors.white, fontSize: 23, fontWeight: FontWeight.w900, letterSpacing: .3)),
-          const Spacer(),
-          IconButton(tooltip: 'الفلاتر', onPressed: _openFilterSheet, icon: const Icon(Icons.tune_rounded, color: Colors.white)),
-        ]),
-        const SizedBox(height: 8),
-        TextField(
-          controller: _searchController, textDirection: TextDirection.rtl,
-          onChanged: (v) => setState(() => _searchQuery = v),
-          decoration: InputDecoration(
-            hintText: 'ابحث عن هاتف...', hintStyle: const TextStyle(color: Color(0xFF85838D), fontSize: 14),
-            filled: true, fillColor: Colors.white, prefixIcon: const Icon(Icons.search_rounded, color: Color(0xFF5420CA)),
-            suffixIcon: _searchQuery.isNotEmpty ? IconButton(icon: const Icon(Icons.close, size: 18), onPressed: () { _searchController.clear(); setState(() => _searchQuery = ''); }) : null,
-            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(15), borderSide: BorderSide.none),
-            enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(15), borderSide: BorderSide.none),
-            focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(15), borderSide: const BorderSide(color: Color(0xFFFFC928), width: 1.5)),
-          ),
-        ),
-      ]),
-    );
-  }
-
-  Widget _buildHeroBanner(List<PhoneListing> listings) {
-    final featured = listings.isEmpty ? null : listings.first;
-    return Container(
-      height: 154, margin: const EdgeInsets.fromLTRB(14, 16, 14, 10), padding: const EdgeInsets.symmetric(horizontal: 17, vertical: 13),
-      decoration: BoxDecoration(gradient: const LinearGradient(colors: [Color(0xFF101C53), Color(0xFF202F78)], begin: Alignment.centerRight, end: Alignment.bottomLeft), borderRadius: BorderRadius.circular(19)),
-      child: Row(children: [
-        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
-          const Text('أحدث الهواتف', style: TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w900)),
-          const SizedBox(height: 4),
-          const Text('بأفضل الأسعار', style: TextStyle(color: Color(0xFFE1E5FF), fontSize: 13, fontWeight: FontWeight.w500)),
-          const SizedBox(height: 12),
-          FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: const Color(0xFFFFC928), foregroundColor: const Color(0xFF17204E), padding: const EdgeInsets.symmetric(horizontal: 17, vertical: 8), minimumSize: const Size(0, 34)),
-            onPressed: () { _searchController.clear(); setState(() { _searchQuery = ''; _selectedBrand = null; _selectedCity = null; }); },
-            child: const Text('تسوق الآن', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12)),
-          ),
-        ])),
-        const SizedBox(width: 8),
-        SizedBox(width: 112, child: featured != null && featured.imageUrls.isNotEmpty
-          ? Image.network(featured.imageUrls.first, fit: BoxFit.contain, errorBuilder: (_, __, ___) => const Icon(Icons.smartphone_rounded, size: 88, color: Colors.white70))
-          : const Icon(Icons.devices_rounded, size: 88, color: Colors.white70)),
-      ]),
+    return PhoneKHomeHeader(
+      controller: _searchController,
+      query: _searchQuery,
+      onMenu: () => Scaffold.of(context).openDrawer(),
+      onChanged: (value) => setState(() => _searchQuery = value),
+      onClear: () {
+        _searchController.clear();
+        setState(() => _searchQuery = '');
+      },
     );
   }
 
   Widget _buildShortcuts(BuildContext context) {
-    final entries = [
-      ('هواتف', Icons.phone_iphone_rounded, const Color(0xFFECE5FF), const Color(0xFF5420CA), () { _searchController.clear(); setState(() { _searchQuery = ''; _selectedBrand = null; }); }),
-      ('مزادات', Icons.gavel_rounded, const Color(0xFFFFF1D6), const Color(0xFFB87900), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const _AuctionDirectoryScreen()))),
-      ('محلات', Icons.storefront_rounded, const Color(0xFFE2F5EE), const Color(0xFF16845D), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const _ShopDirectoryScreen()))),
-      ('أجهزة مطلوبة', Icons.assignment_turned_in_outlined, const Color(0xFFFFE9E9), const Color(0xFFCF4444), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const WantedScreen()))),
-    ];
     return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
-      child: Row(children: entries.map((entry) => Expanded(child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 3),
-        child: Material(color: entry.$3, borderRadius: BorderRadius.circular(14), child: InkWell(
-          onTap: entry.$5, borderRadius: BorderRadius.circular(14),
-          child: SizedBox(height: 82, child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-            Icon(entry.$2, color: entry.$4, size: 25), const SizedBox(height: 6),
-            FittedBox(fit: BoxFit.scaleDown, child: Text(entry.$1, style: TextStyle(color: entry.$4, fontSize: 11, fontWeight: FontWeight.w800))),
-          ])),
-        )),
-      ))).toList()),
+      padding: const EdgeInsets.fromLTRB(8, 12, 8, 10),
+      child: Row(
+        children: [
+          PhoneKHomeCategory(
+            label: 'مزادات',
+            icon: Icons.gavel_rounded,
+            color: PhoneKColors.auctions,
+            onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const _AuctionDirectoryScreen()),
+            ),
+          ),
+          PhoneKHomeCategory(
+            label: 'محلات',
+            icon: Icons.storefront_rounded,
+            color: PhoneKColors.shops,
+            onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const _ShopDirectoryScreen()),
+            ),
+          ),
+          PhoneKHomeCategory(
+            label: 'إكسسوارات',
+            icon: Icons.headphones_rounded,
+            color: PhoneKColors.accessories,
+            onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const AccessoriesScreen()),
+            ),
+          ),
+          PhoneKHomeCategory(
+            label: 'هواتف',
+            icon: Icons.phone_iphone_rounded,
+            color: PhoneKColors.phones,
+            onTap: () {
+              _searchController.clear();
+              setState(() {
+                _searchQuery = '';
+                _selectedBrand = null;
+              });
+            },
+          ),
+        ],
+      ),
     );
   }
 
   Widget _buildSectionHeading(String title, String count) => Padding(
     padding: const EdgeInsets.fromLTRB(16, 14, 16, 2),
     child: Row(children: [
-      Text(title, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900, color: Color(0xFF24212B))),
+      Expanded(child: Text(title, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900, color: PhoneKColors.textPrimary))),
       const Spacer(), Text(count, style: TextStyle(fontSize: 11, color: Colors.grey.shade600, fontWeight: FontWeight.w600)),
     ]),
   );
@@ -324,12 +325,13 @@ class _HomeScreenState extends State<HomeScreen> {
       _drawerItem(Icons.chat_rounded, 'المحادثات', () => setState(() => _currentIndex = 3)),
       _drawerItem(Icons.person_rounded, 'حسابي', () => setState(() => _currentIndex = 4)),
       const Divider(),
+      _drawerItem(Icons.tune_rounded, 'الفلاتر', _openFilterSheet),
       _drawerItem(Icons.build_circle_outlined, 'دليل الصيانة', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const RepairDirectoryScreen()))),
     ])),
   );
 
   Widget _drawerItem(IconData icon, String label, VoidCallback action) => ListTile(
-    leading: Icon(icon, color: const Color(0xFF5420CA)), title: Text(label),
+    leading: Icon(icon, color: PhoneKColors.primary), title: Text(label),
     onTap: () { Navigator.pop(context); action(); },
   );
 
