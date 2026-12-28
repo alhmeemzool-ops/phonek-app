@@ -123,8 +123,17 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
       // column here used to make the screen fall through to the misleading
       // unauthorized state.
       final rows = await client.from('listings').select('id, title, brand, price, city, image_urls, seller_id, status, created_at, view_count, is_featured, description, condition, storage, ram, warranty');
+      final sellerIds = (rows as List).map((r) => r['seller_id']?.toString()).whereType<String>().toSet().toList();
+      final sellerNames = <String, String>{};
+      if (sellerIds.isNotEmpty) {
+        final profiles = await client.from('profiles').select('id,name,phone').inFilter('id', sellerIds);
+        for (final profile in (profiles as List).whereType<Map<String, dynamic>>()) {
+          sellerNames[profile['id'].toString()] = (profile['name']?.toString().trim().isNotEmpty == true ? profile['name'].toString() : profile['phone']?.toString()) ?? 'مستخدم';
+        }
+      }
+      final enrichedRows = (rows as List).whereType<Map<String, dynamic>>().map((r) => <String, dynamic>{...r, 'seller_name': sellerNames[r['seller_id']?.toString()] ?? 'مستخدم'}).toList();
       var views = 0; var featured = 0; final pending = <Map<String, dynamic>>[];
-      for (final raw in (rows as List).whereType<Map<String, dynamic>>()) {
+      for (final raw in enrichedRows) {
         views += (raw['view_count'] as num?)?.toInt() ?? 0;
         if (raw['is_featured'] == true) featured++;
         final status = raw['status'] as String?;
@@ -140,7 +149,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
         shopPending += (legacy as List).length;
       } catch (_) {}
       if (!mounted) return;
-      setState(() { _authorized = true; _totalListings = rows.length; _totalViews = views; _featured = featured; _pending = pending.length; _pendingListings = pending; _allListings = (rows as List).whereType<Map<String, dynamic>>().toList(); _pendingShopApplications = shopPending; _loading = false; });
+      setState(() { _authorized = true; _totalListings = rows.length; _totalViews = views; _featured = featured; _pending = pending.length; _pendingListings = pending; _allListings = enrichedRows; _pendingShopApplications = shopPending; _loading = false; });
     } on PostgrestException catch (error) { if (!mounted) return; setState(() { _error = 'تعذر تحميل لوحة الإدارة: ${error.message}'; _loading = false; }); }
     catch (error) { if (!mounted) return; setState(() { _error = error.toString(); _loading = false; }); }
   }
@@ -239,6 +248,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     final ram = listing['ram']?.toString() ?? '';
     final warranty = listing['warranty']?.toString() ?? '';
     final price = (listing['price'] as num?)?.toInt() ?? 0;
+    final publisher = listing['seller_name']?.toString() ?? 'مستخدم';
+    final publishedAt = _adminTime(listing['created_at']);
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -262,6 +273,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
             if (brand.isNotEmpty) _detailRow('العلامة', brand),
             _detailRow('السعر', '$price ج.س'),
             if (city.isNotEmpty) _detailRow('المدينة', city),
+            _detailRow('الناشر', publisher),
+            _detailRow('وقت النشر', publishedAt),
             if (condition.isNotEmpty) _detailRow('الحالة', condition),
             if (storage.isNotEmpty) _detailRow('التخزين', storage),
             if (ram.isNotEmpty) _detailRow('الرام', ram),
@@ -284,6 +297,12 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
         ),
       ),
     );
+  }
+
+  String _adminTime(dynamic value) {
+    final d = DateTime.tryParse(value?.toString() ?? '')?.toLocal();
+    if (d == null) return 'غير معروف';
+    return '${d.year}/${d.month.toString().padLeft(2,'0')}/${d.day.toString().padLeft(2,'0')} ${d.hour.toString().padLeft(2,'0')}:${d.minute.toString().padLeft(2,'0')}';
   }
 
   Widget _detailRow(String label, String value) => Padding(padding: const EdgeInsets.symmetric(vertical: 5), child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [SizedBox(width: 90, child: Text(label, style: const TextStyle(color: AppColors.textSecondary))), Expanded(child: Text(value, style: const TextStyle(fontWeight: FontWeight.w600)))]));
@@ -314,6 +333,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                 Text(title, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.bold)),
                 if (brand.isNotEmpty) Text(brand, style: const TextStyle(color: AppColors.textSecondary)),
                 Text('$price ج.س${city.isEmpty ? '' : ' • $city'}', style: const TextStyle(color: AppColors.gold)),
+                Text('الناشر: ${listing['seller_name'] ?? 'مستخدم'}', style: const TextStyle(fontSize: 12)),
+                Text('وقت النشر: ${_adminTime(listing['created_at'])}', style: const TextStyle(fontSize: 12, color: AppColors.textSecondary)),
               ])),
               const Icon(Icons.chevron_left, color: AppColors.gold),
             ]),
